@@ -57,7 +57,7 @@ export function ProfileHero({ name, image, joinedAt, city, state, starRating }: 
                   Joined {joinedDate}
                 </Badge>
               )}
-              {starRating && (
+              {Boolean(starRating) && starRating !== undefined && (
                 <Badge className="border-none bg-cream-dark/10 font-bold text-sun-light">
                   {starRating.toFixed(1)} <Star className="ml-1 inline h-3 w-3 fill-current" />
                 </Badge>

@@ -28,7 +28,7 @@ export default function OrdersClient({ role }: OrdersClientProps) {
   const queryParams: GetOrdersParams = { role: role, page, limit };
 
   if (statusFilter !== 'all') {
-    queryParams.status = statusFilter;
+    queryParams.status = [statusFilter];
   }
 
   const { data: response, isLoading, isError, refetch } = useGetOrders(queryParams);

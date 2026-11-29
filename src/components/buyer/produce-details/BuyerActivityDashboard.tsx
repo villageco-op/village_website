@@ -68,7 +68,9 @@ export default function BuyerActivityDashboard({ produceId }: BuyerActivityDashb
   const activeOrders = orders.filter((o) => o.status === 'pending' || o.status === 'paid');
   const activeSubs = subscriptions.filter((s) => s.status === 'active' || s.status === 'paused');
 
-  const pastOrders = orders.filter((o) => o.status === 'completed');
+  const pastOrders = orders.filter(
+    (o) => o.status === 'completed' || o.status === 'disputed' || o.status === 'refund_pending',
+  );
   const timesOrdered = pastOrders.length;
 
   const lastOrderDate = pastOrders.length > 0 ? pastOrders[0].createdAt : null;

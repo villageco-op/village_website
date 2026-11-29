@@ -1,6 +1,7 @@
 'use client';
 
-import { Loader2 } from 'lucide-react';
+import { AlertCircle, Loader2 } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 
@@ -22,8 +23,36 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import {
+  AmountCell,
+  FulfillmentCell,
+  OrderProductCell,
+  StatusCell,
+} from '@/components/ui/table-cells';
+import { SelectableTableRow } from '@/components/ui/table-row-selectable';
 import type { OrderStatus, OrderSummary } from '@/lib/api/generated/models';
 import { formatAppDate } from '@/lib/date-utils';
+
+const ONE_HOUR_MS = 60 * 60 * 1000;
+
+const STATUS_LABELS: Record<OrderStatus, string> = {
+  pending: 'Pending',
+  paid: 'Paid',
+  completed: 'Completed',
+  canceled: 'Canceled',
+  disputed: 'Disputed',
+  refund_pending: 'Refund Pending',
+};
+
+const FILTERABLE_STATUSES: OrderStatus[] = ['completed', 'paid', 'refund_pending', 'disputed'];
+
+function isOlderThanOneHour(order: OrderSummary): boolean {
+  const rawDate = order.createdAt || order.scheduledTime;
+  if (!rawDate) return false;
+  const timestamp = new Date(rawDate).getTime();
+  if (Number.isNaN(timestamp)) return false;
+  return Date.now() - timestamp > ONE_HOUR_MS;
+}
 
 interface InvoiceHistoryCardProps {
   orders: OrderSummary[];
@@ -36,7 +65,8 @@ interface InvoiceHistoryCardProps {
 }
 
 /**
- * Displays a table of the buyer's completed orders with routing, filtering, and download functionality.
+ * Displays a table of the buyer's post-payment orders with status, receipt handling,
+ * filtering, routing, and CSV download functionality.
  * @param props - Props for the orders and filter states
  * @param props.orders - The orders to display
  * @param props.onDownload - When download is triggered
@@ -57,6 +87,33 @@ export function InvoiceHistoryCard({
   setTimeframeFilter,
 }: InvoiceHistoryCardProps) {
   const router = useRouter();
+
+  const handleReceiptClick = (e: React.MouseEvent, order: OrderSummary) => {
+    e.stopPropagation();
+
+    if (order.stripeReceiptUrl) {
+      window.open(order.stripeReceiptUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    if (isOlderThanOneHour(order)) {
+      toast.error(
+        <span>
+          Receipt unavailable after 1 hour. Please{' '}
+          <Link
+            href="/shop/help"
+            className="underline font-semibold"
+            onClick={(linkEvent) => linkEvent.stopPropagation()}
+          >
+            contact support (/shop/help)
+          </Link>
+          .
+        </span>,
+      );
+    } else {
+      toast.info('Receipt is still being generated. Please check back shortly.');
+    }
+  };
 
   return (
     <Card>
@@ -94,8 +151,11 @@ export function InvoiceHistoryCard({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Statuses</SelectItem>
-              <SelectItem value="completed">Completed</SelectItem>
-              <SelectItem value="canceled">Canceled</SelectItem>
+              {FILTERABLE_STATUSES.map((status) => (
+                <SelectItem key={status} value={status}>
+                  {STATUS_LABELS[status]}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
 
@@ -132,46 +192,72 @@ export function InvoiceHistoryCard({
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead>Date</TableHead>
-                <TableHead>Order ID</TableHead>
+                <TableHead>Product</TableHead>
                 <TableHead>Type</TableHead>
                 <TableHead>Total</TableHead>
-                <TableHead>Receipt</TableHead>
+                <TableHead className="text-center">Status</TableHead>
+                <TableHead className="text-right">Receipt</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {orders.map((order) => {
-                const dateStr = formatAppDate(order.scheduledTime, 'dayMonth');
+                const dateStr = formatAppDate(order.scheduledTime || order.createdAt, 'dayMonth');
+                const hasReceipt = Boolean(order.stripeReceiptUrl);
+                const overdueReceipt = !hasReceipt && isOlderThanOneHour(order);
 
                 return (
-                  <TableRow
+                  <SelectableTableRow
+                    id={order.id}
                     key={order.id}
-                    className="cursor-pointer"
-                    onClick={() => router.push(`/orders/${order.id}`)}
+                    onSelect={() => router.push(`/orders/${order.id}`)}
                   >
                     <TableCell>{dateStr}</TableCell>
-                    <TableCell className="font-heading font-bold text-table-body-foreground-highlighted">
-                      #{order.id.slice(0, 8).toUpperCase()}
-                    </TableCell>
-                    <TableCell className="capitalize">{order.fulfillmentType}</TableCell>
-                    <TableCell>${Number(order.totalAmount || 0).toFixed(2)}</TableCell>
+                    <OrderProductCell
+                      title={order.items[0]?.product.title}
+                      image={order.items[0]?.product?.images?.[0]}
+                      extraCount={order.items.length - 1}
+                    />
+                    <FulfillmentCell fulfillmentType={order.fulfillmentType} />
+                    <AmountCell amount={order.totalAmount} />
+                    <StatusCell status={order.status} />
                     <TableCell className="text-right">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-7 text-xs"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (order.stripeReceiptUrl) {
-                            window.open(order.stripeReceiptUrl, '_blank');
-                          } else {
-                            toast.error('Receipt link unavailable. Please refresh and try again.');
-                          }
-                        }}
-                      >
-                        Receipt
-                      </Button>
+                      {hasReceipt ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-xs"
+                          onClick={(e) => handleReceiptClick(e, order)}
+                        >
+                          Receipt
+                        </Button>
+                      ) : overdueReceipt ? (
+                        <div
+                          className="inline-flex flex-col items-end gap-0.5 text-xs"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <span className="inline-flex items-center gap-1 font-medium text-destructive">
+                            <AlertCircle className="h-3.5 w-3.5" />
+                            Missing receipt
+                          </span>
+                          <Link
+                            href="/shop/help"
+                            className="text-[11px] font-semibold text-forest underline hover:opacity-80"
+                          >
+                            Contact support
+                          </Link>
+                        </div>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-xs text-muted-foreground"
+                          onClick={(e) => handleReceiptClick(e, order)}
+                        >
+                          Pending receipt
+                        </Button>
+                      )}
                     </TableCell>
-                  </TableRow>
+                  </SelectableTableRow>
                 );
               })}
             </TableBody>
