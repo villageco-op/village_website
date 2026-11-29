@@ -12,21 +12,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { StatusPill } from '@/components/ui/status-pill';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import RadioCell, {
   AmountCell,
   DateTimeCell,
   IdentityCell,
   LocationCell,
   OrderProductCell,
+  StatusCell,
 } from '@/components/ui/table-cells';
 import { TablePageCardShell } from '@/components/ui/table-page-card-shell';
 import { SelectableTableRow } from '@/components/ui/table-row-selectable';
@@ -96,9 +89,11 @@ export function OrdersTable({
         <SelectContent>
           <SelectItem value="all">All Statuses</SelectItem>
           <SelectItem value="pending">Pending</SelectItem>
-          <SelectItem value="processing">Processing</SelectItem>
+          <SelectItem value="paid">Paid</SelectItem>
           <SelectItem value="completed">Completed</SelectItem>
-          <SelectItem value="cancelled">Cancelled</SelectItem>
+          <SelectItem value="canceled">Canceled</SelectItem>
+          <SelectItem value="disputed">Disputed</SelectItem>
+          <SelectItem value="refund_pending">Refund Pending</SelectItem>
         </SelectContent>
       </Select>
 
@@ -208,9 +203,7 @@ export function OrdersTable({
 
                 <AmountCell amount={order.totalAmount} />
 
-                <TableCell className="py-3.5 text-center">
-                  <StatusPill status={order.status} />
-                </TableCell>
+                <StatusCell status={order.status} />
               </SelectableTableRow>
             );
           })}

@@ -65,6 +65,7 @@ export function BrowseProduceTable({
                     name={item.sellerName || undefined}
                     id={item.sellerId}
                     onNameClick={() => onGrowerClick(item.sellerId)}
+                    avatarFallback={false}
                   />
                   <TableCell>
                     {formatWeight(Number(item.amount) || 0)} · {getDayFromDate(item.availableBy)}

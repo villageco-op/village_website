@@ -12,7 +12,12 @@ import type { ResourceId } from './resourceId';
 export interface GetOrdersQuery {
   /** The perspective from which to fetch orders */
   role: GetOrdersQueryRole;
-  status?: OrderStatus;
+  /**
+   * Optional order status or comma-separated / repeated statuses (e.g., "pending,paid")
+   * @minItems 1
+   * @nullable
+   */
+  status?: OrderStatus[] | null;
   /** Optional timeframe filter (e.g., "7d", "30d", or ISO range) */
   timeframe?: string;
   productId?: ResourceId & unknown;

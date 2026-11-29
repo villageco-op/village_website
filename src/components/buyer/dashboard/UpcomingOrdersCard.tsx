@@ -43,7 +43,7 @@ export function UpcomingOrdersCard({ orders, total, userRole }: UpcomingOrdersCa
           <div>
             <h2 className="font-heading text-[1.05rem] font-bold text-ink">Upcoming Orders</h2>
             <p className="mt-0.5 font-sans text-[0.8rem] text-ink-3">
-              `Showing ${orders.length}/${total}`
+              Showing {orders.length}/{total}
             </p>
           </div>
 

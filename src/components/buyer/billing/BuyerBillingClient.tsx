@@ -25,18 +25,21 @@ export default function BuyerBillingClient() {
   const { page, limit, setPage, resetPage } = usePagination(12);
   const [isDownloading, setIsDownloading] = useState(false);
 
-  const [statusFilter, setStatusFilter] = useState<OrderStatus | 'all'>('completed');
+  const allStatuses: OrderStatus[] = ['completed', 'paid', 'refund_pending', 'disputed'];
+  const [statusFilter, setStatusFilter] = useState<OrderStatus | 'all'>('all');
   const [timeframeFilter, setTimeframeFilter] = useState<string>('all');
 
   useEffect(() => {
     resetPage();
   }, [statusFilter, timeframeFilter, resetPage]);
 
+  const statusParam = statusFilter === 'all' ? { status: allStatuses } : { status: [statusFilter] };
+
   const queryParams: GetOrdersParams = {
     role: 'buyer',
     page,
     limit,
-    ...(statusFilter !== 'all' && { status: statusFilter as OrderStatus }),
+    ...statusParam,
     ...(timeframeFilter !== 'all' && { timeframe: timeframeFilter }),
   };
 
@@ -86,7 +89,7 @@ export default function BuyerBillingClient() {
         limit: totalRecords,
         page: 1,
         role: 'buyer',
-        ...(statusFilter !== 'all' && { status: statusFilter as OrderStatus }),
+        ...statusParam,
         ...(timeframeFilter !== 'all' && { timeframe: timeframeFilter }),
       });
 

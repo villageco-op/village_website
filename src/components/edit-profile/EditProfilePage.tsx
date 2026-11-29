@@ -93,7 +93,15 @@ export default function EditProfilePage() {
 
         {/* Tab Content Area */}
         <div className="bg-cream/30 border border-border/20 shadow-sm rounded-xl p-6 sm:p-8">
-          {activeTab === 'profile' && <ProfileTab user={user} isSeller={isSeller} />}
+          {activeTab === 'profile' && (
+            <ProfileTab
+              user={user}
+              isSeller={isSeller}
+              refetchUser={async () => {
+                await refetch();
+              }}
+            />
+          )}
 
           {activeTab === 'org' && hasOrg && (
             <OrgTab
