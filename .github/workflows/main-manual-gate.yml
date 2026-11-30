@@ -17,40 +17,35 @@ jobs:
   verify-checklist:
     runs-on: ubuntu-latest
     steps:
-      - name: Auto-insert release checklist if missing
-        if: github.event.action == 'opened'
+      - name: Auto-insert release checklist and verify items
         uses: actions/github-script@v7
         with:
           script: |
-            const { owner, repo, pull_number } = context.issue;
-            const currentBody = (context.payload.pull_request.body || '').trim();
+            const { owner, repo } = context.repo;
+            const pull_number = context.payload.pull_request.number;
+            let body = (context.payload.pull_request.body || '').trim();
 
             const checklist = [
               '## Release to `main` — Manual Verification Gate',
-              '- [ ] **Auth & permissions:** Sign in, access a protected route, and sign out cleanly',
-              '- [ ] **Core critical path:** Complete the primary user flow end-to-end (not yet covered by E2E)',
-              '- [ ] **External integrations / webhooks:** Verify real or sandbox third-party callbacks/emails succeed',
-              '- [ ] **Data / migration sanity:** Confirm database state looks clean with no broken records'
+              '- [ ] **Magic Link Sign In:** Sign in with a new or existing account using magic link.',
+              '- [ ] **Create an Order:** Create an order for a listing.',
+              '- [ ] **Create a subscription:** Create a subscription for a listing.',
             ].join('\n');
 
-            if (!currentBody.includes('Release to `main` — Manual Verification Gate')) {
-              const updatedBody = currentBody ? `${currentBody}\n\n${checklist}` : checklist;
-              await github.rest.pulls.update({
-                owner,
-                repo,
-                pull_number,
-                body: updatedBody
-              });
-              context.payload.pull_request.body = updatedBody;
+            if (context.eventName === 'pull_request' && context.payload.action === 'opened') {
+              if (!body.includes('Release to `main` — Manual Verification Gate')) {
+                body = body ? `${body}\n\n${checklist}` : checklist;
+                await github.rest.pulls.update({
+                  owner,
+                  repo,
+                  pull_number,
+                  body
+                });
+              }
             }
 
-      - name: Check for unchecked manual test items
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const body = context.payload.pull_request.body || '';
-            const unchecked = body.match(/^\s*-\s*\[\s\]\s+.+$/gm) || [];
-            const checked = body.match(/^\s*-\s*\[[xX]\]\s+.+$/gm) || [];
+            const unchecked = body.match(/^\s*-\s*\[\s\]\s+.+\r?$/gm) || [];
+            const checked = body.match(/^\s*-\s*\[[xX]\]\s+.+\r?$/gm) || [];
 
             if (checked.length === 0 && unchecked.length === 0) {
               core.setFailed('Manual release checklist is missing from the PR description.');
@@ -60,7 +55,7 @@ jobs:
             if (unchecked.length > 0) {
               core.setFailed(
                 `${unchecked.length} manual test item(s) still unchecked:\n` +
-                unchecked.join('\n')
+                unchecked.map(item => item.trim()).join('\n')
               );
             } else {
               console.log(`All ${checked.length} manual release checks passed.`);
