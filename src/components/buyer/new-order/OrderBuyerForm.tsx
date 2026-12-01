@@ -41,10 +41,28 @@ export function BuyerOrderForm({
   const addToCartMutation = useAddToCart();
   const queryClient = useQueryClient();
 
-  const [quantityOz, setQuantityOz] = useState<number>(initialQuantityOz || 8);
+  const hasError = !!error || !produceQuery?.data || produceQuery.status !== 200;
+
+  // Safe defaults if data is missing
+  const produce = !hasError
+    ? produceQuery.data
+    : {
+        title: 'Produce',
+        totalOzInventory: 0,
+        maxOrderQuantityOz: Infinity,
+        pricePerOz: 0,
+        harvestFrequencyDays: 7,
+        isSubscribable: false,
+      };
+  const maxOzInventory = Number(produce.totalOzInventory);
+  const maxOrderOz =
+    produce.maxOrderQuantityOz === null ? maxOzInventory : Number(produce.maxOrderQuantityOz);
+
+  const [quantityOz, setQuantityOz] = useState<number>(
+    initialQuantityOz || Math.min(8, maxOrderOz),
+  );
   const [isSubscription, setIsSubscription] = useState<boolean>(initialIsSubscription || false);
 
-  const hasError = !!error || !produceQuery?.data || produceQuery.status !== 200;
   if (isLoading) {
     return (
       <Card>
@@ -65,20 +83,6 @@ export function BuyerOrderForm({
     );
   }
 
-  // Safe defaults if data is missing
-  const produce = !hasError
-    ? produceQuery.data
-    : {
-        title: 'Produce',
-        totalOzInventory: 0,
-        maxOrderQuantityOz: Infinity,
-        pricePerOz: 0,
-        harvestFrequencyDays: 7,
-        isSubscribable: false,
-      };
-  const maxOzInventory = Number(produce.totalOzInventory);
-  const maxOrderOz =
-    produce.maxOrderQuantityOz === null ? maxOzInventory : Number(produce.maxOrderQuantityOz);
   const pricePerOz = Number(produce.pricePerOz);
   const totalPrice = pricePerOz * quantityOz;
   const isOutOfStock = maxOzInventory <= 0;
