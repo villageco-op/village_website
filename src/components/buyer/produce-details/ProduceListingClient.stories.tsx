@@ -117,9 +117,7 @@ export const Default: Story = {
     await userEvent.click(orderBtn);
 
     const body = within(document.body);
-    await expect(
-      await body.findByText(`Order Form for ${MOCK_PRODUCE_DETAILS.title}`),
-    ).toBeInTheDocument();
+    await expect(await body.findByText(`Order ${MOCK_PRODUCE_DETAILS.title}`)).toBeInTheDocument();
   },
 };
 
