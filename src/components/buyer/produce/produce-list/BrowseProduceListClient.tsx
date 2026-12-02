@@ -1,15 +1,12 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { VisuallyHidden } from 'radix-ui';
 import { useEffect, useState } from 'react';
-
-import { BuyerOrderForm } from '../../new-order/OrderBuyerForm';
 
 import { BrowseProduceFilters } from './BrowseProduceFilters';
 import { BrowseProduceTable } from './BrowseProduceTable';
 
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { OrderDialog } from '@/components/buyer/new-order/OrderDialog';
 import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
 import { PaginationControls } from '@/components/ui/pagination-controls';
 import { EmptyState, PageErrorState } from '@/components/ui/state-displays';
@@ -124,25 +121,8 @@ export default function BrowseProduceListClient({
       ) : (
         <EmptyState title="No listings found matching your filters." />
       )}
-      <Dialog
-        open={!!selectedProduceId}
-        onOpenChange={(open) => !open && setSelectedProduceId(null)}
-      >
-        <DialogContent className="max-w-md p-0 border-none bg-transparent shadow-none">
-          <VisuallyHidden.Root>
-            <DialogTitle>Order Form for {selectedProduceId}</DialogTitle>
-            <DialogDescription>
-              Fill out this form to place your order for the selected listing.
-            </DialogDescription>
-          </VisuallyHidden.Root>
-          {selectedProduceId && (
-            <BuyerOrderForm
-              produceId={selectedProduceId}
-              onClose={() => setSelectedProduceId(null)}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+
+      <OrderDialog produceId={selectedProduceId} onClose={() => setSelectedProduceId(null)} />
     </>
   );
 }

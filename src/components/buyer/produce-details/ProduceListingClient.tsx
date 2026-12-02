@@ -1,19 +1,16 @@
 'use client';
 
 import { ShoppingCart } from 'lucide-react';
-import { VisuallyHidden } from 'radix-ui';
 import { useState } from 'react';
-
-import { BuyerOrderForm } from '../new-order/OrderBuyerForm';
 
 import BuyerActivityDashboard from './BuyerActivityDashboard';
 import ProduceHeaderCard from './ProduceHeaderCard';
 import ProduceReviews from './ProduceReviews';
 import SellerInfoMapCard from './SellerInfoMapCard';
 
+import { OrderDialog } from '@/components/buyer/new-order/OrderDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
 import { PageHeader } from '@/components/ui/page-header';
 import { NotFoundState } from '@/components/ui/state-displays';
@@ -94,16 +91,7 @@ export default function ProduceListingClient({ id }: ProduceListingClientProps) 
         </div>
       </div>
 
-      <Dialog open={showOrderForm} onOpenChange={(open) => !open && setShowOrderForm(false)}>
-        <DialogContent className="max-w-md p-0 border-none bg-transparent shadow-none">
-          <VisuallyHidden.Root>
-            <DialogTitle>Order Form for {produce.title}</DialogTitle>
-            <DialogDescription>Complete the form below to place your order.</DialogDescription>
-          </VisuallyHidden.Root>
-
-          <BuyerOrderForm produceId={id} onClose={() => setShowOrderForm(false)} />
-        </DialogContent>
-      </Dialog>
+      <OrderDialog produceId={showOrderForm ? id : null} onClose={() => setShowOrderForm(false)} />
     </div>
   );
 }

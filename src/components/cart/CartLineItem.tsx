@@ -2,7 +2,7 @@
 
 import { Loader2, Minus, Plus } from 'lucide-react';
 import Image from 'next/image';
-import router from 'next/router';
+import { useRouter } from 'next/navigation';
 import { useState, useRef, useEffect } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -40,6 +40,7 @@ export function CartLineItem({
 }: CartLineItemProps) {
   const QUANTITY_STEP = 0.5;
   const [localQtyOz, setLocalQtyOz] = useState(Number(item.quantityOz));
+  const router = useRouter();
 
   const [prevQtyOz, setPrevQtyOz] = useState(Number(item.quantityOz));
   if (Number(item.quantityOz) !== prevQtyOz) {

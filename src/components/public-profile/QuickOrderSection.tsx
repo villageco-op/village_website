@@ -10,6 +10,7 @@ import { formatAppDate } from '@/lib/date-utils';
 interface QuickOrderSectionProps {
   items?: ProduceListItem[];
   isLoading?: boolean;
+  onOrderClicked: (id: string) => void;
 }
 
 /**
@@ -17,9 +18,10 @@ interface QuickOrderSectionProps {
  * @param props - Props for the quick order section
  * @param props.items - The produce list items
  * @param props.isLoading - If the items are loading
+ * @param props.onOrderClicked - Callback for the order button
  * @returns An eyebrow for with cards
  */
-export function QuickOrderSection({ items, isLoading }: QuickOrderSectionProps) {
+export function QuickOrderSection({ items, isLoading, onOrderClicked }: QuickOrderSectionProps) {
   if (isLoading) {
     return (
       <div>
@@ -52,16 +54,16 @@ export function QuickOrderSection({ items, isLoading }: QuickOrderSectionProps) 
                     {item.name}
                   </div>
                   <div className="font-sans text-[0.72rem] text-ink-3">
-                    {item.amount} · {formatAppDate(item.availableBy, 'weekdayDayMonth')}
+                    {item.amount} oz · {formatAppDate(item.availableBy, 'weekdayDayMonth')}
                   </div>
                 </div>
                 <span className="font-heading text-[1rem] font-extrabold text-deep-forest">
-                  {item.price}
+                  ${item.price}/oz
                 </span>
               </div>
               <div className="flex gap-2">
-                <Button variant="lime" className="flex-1">
-                  + Order
+                <Button variant="lime" className="flex-1" onClick={() => onOrderClicked(item.id)}>
+                  Order
                 </Button>
               </div>
             </CardContent>
