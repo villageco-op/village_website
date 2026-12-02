@@ -40,6 +40,7 @@ export function OrderQuantityInput({ quantityOz, onChange, maxOz }: OrderQuantit
           value={quantityOz}
           onChange={handleChange}
           className="max-w-24"
+          disabled={maxOz <= 0}
         />
       </div>
       <p className="text-xs text-ink-3">

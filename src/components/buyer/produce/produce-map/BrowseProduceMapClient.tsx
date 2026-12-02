@@ -1,16 +1,13 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { VisuallyHidden } from 'radix-ui';
 import { useEffect, useState } from 'react';
-
-import { BuyerOrderForm } from '../../new-order/OrderBuyerForm';
 
 import { BrowseProduceMap } from './BrowseProduceMap';
 import { BrowseProduceMapFilters } from './BrowseProduceMapFilters';
 import { SellerProduceSidebar } from './SellerProduceSidebar';
 
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { OrderDialog } from '@/components/buyer/new-order/OrderDialog';
 import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
 import { PageErrorState } from '@/components/ui/state-displays';
 import type { GetProduceMapParams, SellerMapGroup, User } from '@/lib/api/generated/models';
@@ -123,25 +120,7 @@ export default function BrowseProduceMapClient({
         </div>
       )}
 
-      <Dialog
-        open={!!selectedProduceId}
-        onOpenChange={(open) => !open && setSelectedProduceId(null)}
-      >
-        <DialogContent className="max-w-md p-0 border-none bg-transparent shadow-none">
-          <VisuallyHidden.Root>
-            <DialogTitle>Order Form for {selectedProduceId}</DialogTitle>
-            <DialogDescription>
-              Fill out this form to place your order for the selected listing.
-            </DialogDescription>
-          </VisuallyHidden.Root>
-          {selectedProduceId && (
-            <BuyerOrderForm
-              produceId={selectedProduceId}
-              onClose={() => setSelectedProduceId(null)}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+      <OrderDialog produceId={selectedProduceId} onClose={() => setSelectedProduceId(null)} />
     </div>
   );
 }
