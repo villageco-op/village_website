@@ -15,9 +15,11 @@ export type GetOrdersParams = {
  */
 role: GetOrdersRole;
 /**
- * The lifecycle status of the order
+ * Optional order status or comma-separated / repeated statuses (e.g., "pending,paid")
+ * @minItems 1
+ * @nullable
  */
-status?: OrderStatus;
+status?: OrderStatus[] | null;
 /**
  * Optional timeframe filter (e.g., "7d", "30d", or ISO range)
  */

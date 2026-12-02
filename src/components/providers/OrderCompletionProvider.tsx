@@ -32,7 +32,7 @@ export function OrderCompletionProvider({ children }: { children: React.ReactNod
   const isSeller = user?.stripeOnboardingComplete;
 
   const { data: ordersRes, refetch: refetchOrders } = useGetOrders(
-    { role: isSeller ? 'seller' : 'buyer', status: 'paid', limit: 20 },
+    { role: isSeller ? 'seller' : 'buyer', status: ['paid'], limit: 20 },
     { query: { enabled: isAuthenticated } },
   );
 

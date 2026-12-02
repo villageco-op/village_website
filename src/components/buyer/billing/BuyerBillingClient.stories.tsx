@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { within, expect, userEvent } from '@storybook/test';
+import { expect, userEvent, within } from '@storybook/test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { http, HttpResponse, delay } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 
 import BuyerBillingClient from './BuyerBillingClient';
 
 import { Toaster } from '@/components/ui/sonner';
+import type { OrderStatus, OrderSummary } from '@/lib/api/generated/models';
 import { BASE_MOCK_BILLING_SUMMARY } from '@/lib/storybook/mocks/billing.mock';
 import { createPaginatedResponse, generateMockOrders } from '@/lib/storybook/utils/mockGenerators';
 
@@ -19,7 +20,42 @@ const mockedQueryClient = new QueryClient({
 });
 
 const PAGE_LIMIT = 12;
-const PAGINATED_INVOICES_DATA = generateMockOrders(25);
+const POST_PAYMENT_STATUSES: OrderStatus[] = ['completed', 'paid', 'refund_pending', 'disputed'];
+
+const TWO_HOURS_AGO = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+const FIFTEEN_MINS_AGO = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+
+const PAGINATED_INVOICES_DATA: OrderSummary[] = generateMockOrders(25).map((order, index) => {
+  const status = POST_PAYMENT_STATUSES[index % POST_PAYMENT_STATUSES.length];
+  const receiptScenario = index % 3;
+
+  if (receiptScenario === 0) {
+    return {
+      ...order,
+      status,
+      createdAt: TWO_HOURS_AGO,
+      stripeReceiptUrl: `https://pay.stripe.com/receipts/mock_${order.id.slice(0, 8)}`,
+    };
+  }
+
+  if (receiptScenario === 1) {
+    return {
+      ...order,
+      status,
+      createdAt: TWO_HOURS_AGO,
+      scheduledTime: TWO_HOURS_AGO,
+      stripeReceiptUrl: null,
+    };
+  }
+
+  return {
+    ...order,
+    status,
+    createdAt: FIFTEEN_MINS_AGO,
+    scheduledTime: FIFTEEN_MINS_AGO,
+    stripeReceiptUrl: null,
+  };
+});
 
 const meta: Meta<typeof BuyerBillingClient> = {
   title: 'Buyer/Billing/BillingPage',
@@ -56,10 +92,22 @@ export const Default: Story = {
       handlers: [
         http.get('*/api/buyer/billing-summary', () => HttpResponse.json(BASE_MOCK_BILLING_SUMMARY)),
         http.get('*/api/orders', () => {
-          return HttpResponse.json(createPaginatedResponse(PAGINATED_INVOICES_DATA, 1, 2));
+          return HttpResponse.json(createPaginatedResponse(PAGINATED_INVOICES_DATA, 1, 4));
         }),
       ],
     },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await expect(await canvas.findByText(/Billing Summary/i)).toBeInTheDocument();
+    await expect(canvas.getAllByRole('button', { name: /^Receipt$/i })[0]).toBeInTheDocument();
+    await expect(canvas.getByText(/Missing receipt/i)).toBeInTheDocument();
+    await expect(canvas.getByRole('link', { name: /Contact support/i })).toHaveAttribute(
+      'href',
+      '/shop/help',
+    );
+    await expect(canvas.getByRole('button', { name: /Pending receipt/i })).toBeInTheDocument();
   },
 };
 
@@ -85,14 +133,18 @@ export const PaginatedHistory: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    await expect(await canvas.findByText(/#ORD-7000/i)).toBeInTheDocument();
-    await expect(canvas.queryByText(`#ORD-${7000 + PAGE_LIMIT}`)).not.toBeInTheDocument();
+    await expect(await canvas.findByText(/History Crate Item #1-/i)).toBeInTheDocument();
+    await expect(
+      canvas.queryByText(`History Crate Item #${1 + PAGE_LIMIT}-`),
+    ).not.toBeInTheDocument();
 
     const nextButton = await canvas.findByRole('button', { name: /next|2/i });
     await userEvent.click(nextButton);
 
-    await expect(await canvas.findByText(`#ORD-${7000 + PAGE_LIMIT}`)).toBeInTheDocument();
-    await expect(canvas.queryByText(/#ORD-7000/i)).not.toBeInTheDocument();
+    await expect(
+      await canvas.findByText(`History Crate Item #${1 + PAGE_LIMIT}-`),
+    ).toBeInTheDocument();
+    await expect(canvas.queryByText(/History Crate Item #1-/i)).not.toBeInTheDocument();
   },
 };
 
@@ -141,6 +193,15 @@ export const ErrorState: Story = {
         http.get('*/api/orders', () => new HttpResponse(null, { status: 500 })),
       ],
     },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await expect(await canvas.findByText(/Failed to load billing data\./i)).toBeInTheDocument();
+
+    const retryButton = await canvas.findByRole('button', { name: /try again|retry/i });
+    await expect(retryButton).toBeInTheDocument();
+    await userEvent.click(retryButton);
   },
 };
 

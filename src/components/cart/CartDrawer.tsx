@@ -1,6 +1,6 @@
 'use client';
 
-import { X, Leaf, Loader2 } from 'lucide-react';
+import { X, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { CartGroupTimer } from './CartGroupTimer';
@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet';
+import { EmptyState } from '@/components/ui/state-displays';
 import { env } from '@/config/env';
 import { useCartData, useCartUI } from '@/hooks/useCartUI';
 import {
@@ -136,15 +137,10 @@ export function CartDrawer() {
 
         <div className="flex-1 overflow-y-auto p-5">
           {isEmpty ? (
-            <div className="py-16 text-center text-ink-3">
-              <Leaf className="mx-auto mb-3 h-12 w-12 opacity-80 text-lime" />
-              <div className="mb-1 font-heading text-[0.9rem] font-bold text-ink-2">
-                Your cart is empty
-              </div>
-              <div className="font-sans text-[0.78rem]">
-                Browse listings and add items to get started
-              </div>
-            </div>
+            <EmptyState
+              title="Your cart is empty"
+              description="Browse listings and add items to get started"
+            />
           ) : (
             <div className="flex flex-col gap-8">
               {Object.values(sellerBuckets).map((bucket) => (

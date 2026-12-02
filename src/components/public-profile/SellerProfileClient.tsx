@@ -1,6 +1,5 @@
 'use client';
 
-import { VisuallyHidden } from 'radix-ui';
 import { useState } from 'react';
 
 import { ProfileHero } from './ProfileHero';
@@ -8,8 +7,7 @@ import SellerAboutTab from './SellerAboutTab';
 import SellerListingsTab from './SellerListingsTab';
 import SellerReviewsTab from './SellerReviewsTab';
 
-import { BuyerOrderForm } from '@/components/buyer/new-order/OrderBuyerForm';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { OrderDialog } from '@/components/buyer/new-order/OrderDialog';
 import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
 import { NotFoundState } from '@/components/ui/state-displays';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -87,6 +85,7 @@ export default function SellerProfile({ sellerId }: SellerProfileProps) {
                 profile={profile}
                 quickOrderItems={quickOrderItems}
                 isQuickOrderLoading={isProduceLoading}
+                onOrderItem={(id) => setSelectedProduceId(id)}
               />
             </TabsContent>
             <TabsContent value="listings" className="w-full m-0 focus-visible:outline-none">
@@ -102,23 +101,7 @@ export default function SellerProfile({ sellerId }: SellerProfileProps) {
         </div>
       </Tabs>
 
-      <Dialog
-        open={!!selectedProduceId}
-        onOpenChange={(open) => !open && setSelectedProduceId(null)}
-      >
-        <DialogContent className="max-w-md p-0 border-none bg-transparent shadow-none">
-          <VisuallyHidden.Root>
-            <DialogTitle>Order Form</DialogTitle>
-            <DialogDescription>Place an order for this listing.</DialogDescription>
-          </VisuallyHidden.Root>
-          {selectedProduceId && (
-            <BuyerOrderForm
-              produceId={selectedProduceId}
-              onClose={() => setSelectedProduceId(null)}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+      <OrderDialog produceId={selectedProduceId} onClose={() => setSelectedProduceId(null)} />
     </div>
   );
 }

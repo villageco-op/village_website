@@ -135,6 +135,7 @@ const meta: Meta<typeof CartDrawer> = {
   component: CartDrawer,
   parameters: {
     layout: 'fullscreen',
+    nextjs: { appDirectory: true },
   },
   decorators: [
     (Story) => {

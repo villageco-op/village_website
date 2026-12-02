@@ -53,10 +53,10 @@ export function SellerListingCard({ item, onOrderClicked }: SellerListingCardPro
           <div className="mb-4 flex items-center justify-between">
             <div>
               <div className="font-heading text-xl font-extrabold text-deep-forest">
-                {item.price}
+                ${item.price}/oz
               </div>
               <div className="font-sans text-[0.72rem] text-ink-3">
-                {item.amount} available ·{' '}
+                {item.amount} oz available ·{' '}
                 {new Date(item.availableBy).toLocaleDateString('en-US', {
                   weekday: 'short',
                   month: 'short',
