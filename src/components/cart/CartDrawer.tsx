@@ -1,5 +1,6 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { X, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -20,6 +21,11 @@ import {
 } from '@/lib/api/generated/cart/cart';
 import { useCreateStripeSession } from '@/lib/api/generated/checkout/checkout';
 import type { UpdateCartPayload, CartCheckoutGroup, CartSeller } from '@/lib/api/generated/models';
+import {
+  getGetProduceListQueryKey,
+  getGetProduceMapQueryKey,
+  getGetProduceQueryKey,
+} from '@/lib/api/generated/produce/produce';
 import { calculateGroupTotal } from '@/lib/cart-utils';
 import { logger } from '@/lib/logger';
 import { cn } from '@/lib/utils';
@@ -30,6 +36,7 @@ import { cn } from '@/lib/utils';
  */
 export function CartDrawer() {
   const { isOpen, setIsOpen, closeCart } = useCartUI();
+  const queryClient = useQueryClient();
 
   const { data: cartResponse, refetch, isError: isGetCartError } = useCartData();
   const removeMutation = useRemoveFromCart();
@@ -60,20 +67,32 @@ export function CartDrawer() {
     {} as Record<string, { seller: CartSeller; groups: CartCheckoutGroup[] }>,
   );
 
-  const handleRemove = async (reservationId: string) => {
+  const handleRemove = async (reservationId: string, produceId: string) => {
     try {
       await removeMutation.mutateAsync({ id: reservationId });
       toast.success('Item removed from cart');
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: getGetProduceListQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getGetProduceMapQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getGetProduceQueryKey(produceId) }),
+      ]);
       void refetch();
     } catch (err) {
       toast.error('Failed to remove item');
     }
   };
 
-  const handleUpdateItem = async (reservationId: string, updates: UpdateCartPayload) => {
+  const handleUpdateItem = async (
+    reservationId: string,
+    updates: UpdateCartPayload,
+    produceId: string,
+  ) => {
     try {
       await updateMutation.mutateAsync({ id: reservationId, data: updates });
       void refetch();
+      void queryClient.invalidateQueries({ queryKey: getGetProduceListQueryKey() });
+      void queryClient.invalidateQueries({ queryKey: getGetProduceMapQueryKey() });
+      void queryClient.invalidateQueries({ queryKey: getGetProduceQueryKey(produceId) });
     } catch (err) {
       toast.error('Failed to update cart item');
     }
@@ -210,10 +229,13 @@ export function CartDrawer() {
                             <CartLineItem
                               key={item.reservationId}
                               item={item}
-                              onRemove={(reservationId) => void handleRemove(reservationId)}
-                              onUpdate={(reservationId, updates) =>
-                                void handleUpdateItem(reservationId, updates)
+                              onRemove={(reservationId) =>
+                                void handleRemove(reservationId, item.productId)
                               }
+                              onUpdate={(reservationId, updates) =>
+                                void handleUpdateItem(reservationId, updates, item.productId)
+                              }
+                              onClose={() => closeCart()}
                               isPending={removeMutation.isPending}
                               isUpdating={
                                 updateMutation.isPending &&
