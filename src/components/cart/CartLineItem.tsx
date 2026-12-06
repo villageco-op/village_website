@@ -17,6 +17,7 @@ interface CartLineItemProps {
   item: CartItem;
   onRemove: (id: string) => void;
   onUpdate: (id: string, updates: UpdateCartPayload) => void;
+  onClose: () => void;
   isPending: boolean;
   isUpdating: boolean;
 }
@@ -27,6 +28,7 @@ interface CartLineItemProps {
  * @param props.item - The cart item
  * @param props.onRemove - When remove is triggered
  * @param props.onUpdate - When a field is updated
+ * @param props.onClose - Callback to close the cart
  * @param props.isPending - Is the cart item submitting
  * @param props.isUpdating - Is the cart item updating
  * @returns A cart line item with controls and an image
@@ -35,6 +37,7 @@ export function CartLineItem({
   item,
   onRemove,
   onUpdate,
+  onClose,
   isPending,
   isUpdating,
 }: CartLineItemProps) {
@@ -76,10 +79,7 @@ export function CartLineItem({
   const maxQuantity = Number(item.maxOrderQuantityOz);
 
   return (
-    <div
-      className="cursor-pointer flex flex-col border-b border-cream-dark last:border-none hover:bg-off-white"
-      onClick={() => void router.push(`/listings/${item.productId}`)}
-    >
+    <div className="flex flex-col border-b border-cream-dark last:border-none">
       <div className="flex flex-col items-start gap-3 p-3.5 sm:flex-row sm:items-center sm:px-4.5">
         <div className="flex min-w-0 flex-1 items-center gap-3 w-full sm:w-auto">
           <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded bg-cream text-xl">
@@ -109,10 +109,17 @@ export function CartLineItem({
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 font-heading text-[0.85rem] font-bold text-ink">
+            <Button
+              variant="link"
+              onClick={() => {
+                void router.push(`/listings/${item.productId}`);
+                onClose();
+              }}
+              className="flex items-center pl-0 pb-0 gap-0 font-heading text-[0.85rem] font-bold text-ink"
+            >
               {item.title}
-            </div>
-            <div className="mt-0.5 flex gap-2 font-sans text-[0.72rem] text-ink-3">
+            </Button>
+            <div className="flex font-sans text-[0.72rem] text-ink-3">
               <span>${priceNum.toFixed(2)}/oz</span>
               {item.isSubscription && item.subscriptionCostReductionPercent && (
                 <span className="font-bold text-deep-forest">

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { userEvent, within, expect, fn } from '@storybook/test';
+import { userEvent, within, expect, fn, waitFor } from '@storybook/test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse, delay } from 'msw';
 
@@ -182,6 +182,8 @@ export const SubmitOrderFlow: Story = {
     await userEvent.click(submitBtn);
 
     await expect(await body.findByText(/Added to cart!/i)).toBeInTheDocument();
-    await expect(args.onClose).toHaveBeenCalled();
+    await waitFor(async () => {
+      await expect(args.onClose).toHaveBeenCalled();
+    });
   },
 };

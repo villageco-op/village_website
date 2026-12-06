@@ -131,7 +131,7 @@ export function BrowseProduceMap({
                     <div className="text-[0.65rem] text-ink-3 font-medium flex items-center gap-1.5 leading-tight mt-0.5">
                       <span className="text-deep-forest">${item.price}/oz</span>
                       <span className="text-ink-4/50">•</span>
-                      <span>{(Number(item.availableInventory) / 16).toFixed(1)} lbs left</span>
+                      <span>{Number(item.availableInventory).toFixed(1)} oz left</span>
                     </div>
                   </div>
                 </div>

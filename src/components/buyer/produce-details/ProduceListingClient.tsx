@@ -1,6 +1,5 @@
 'use client';
 
-import { ShoppingCart } from 'lucide-react';
 import { useState } from 'react';
 
 import BuyerActivityDashboard from './BuyerActivityDashboard';
@@ -72,7 +71,6 @@ export default function ProduceListingClient({ id }: ProduceListingClientProps) 
                 </p>
               </div>
               <Button variant="lime" onClick={() => setShowOrderForm(true)}>
-                <ShoppingCart className="w-4 h-4 mr-2" />
                 Order Now
               </Button>
             </div>

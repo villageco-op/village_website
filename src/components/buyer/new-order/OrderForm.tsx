@@ -12,6 +12,11 @@ import { Button } from '@/components/ui/button';
 import { DialogFooter } from '@/components/ui/dialog';
 import { getGetCartQueryKey, useAddToCart } from '@/lib/api/generated/cart/cart';
 import type { ProduceDetails } from '@/lib/api/generated/models';
+import {
+  getGetProduceListQueryKey,
+  getGetProduceMapQueryKey,
+  getGetProduceQueryKey,
+} from '@/lib/api/generated/produce/produce';
 
 interface OrderFormProps {
   produceId: string;
@@ -75,7 +80,12 @@ export function OrderForm({
         },
       });
       toast.success('Added to cart!');
-      void queryClient.invalidateQueries({ queryKey: getGetCartQueryKey() });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: getGetCartQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getGetProduceListQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getGetProduceMapQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getGetProduceQueryKey(produceId) }),
+      ]);
       if (onClose) onClose();
     } catch {
       toast.error('Failed to add item to cart.');
