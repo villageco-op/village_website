@@ -163,7 +163,7 @@ export default function OrderDetailClient({
 
   const order = data.data;
 
-  const isPending = order.status === 'pending';
+  const isPending = order.status === 'pending' || order.status === 'paid';
   const isReorderable = order.status === 'completed' || order.status === 'canceled';
   const isReviewable = order.status === 'completed' && !order.review;
   const isDisputed = order.status === 'disputed';

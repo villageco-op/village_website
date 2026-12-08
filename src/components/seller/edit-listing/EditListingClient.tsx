@@ -1,5 +1,6 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { Loader2, Save } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
@@ -23,6 +24,8 @@ import {
   useGetProduce,
   useUpdateProduce,
   useDeleteProduce,
+  getGetProduceListQueryKey,
+  getGetProduceQueryKey,
 } from '@/lib/api/generated/produce/produce';
 import { UTCDateToLocal } from '@/lib/date-utils';
 import { logger } from '@/lib/logger';
@@ -39,6 +42,7 @@ interface EditListingClientProps {
  */
 export default function EditListingClient({ id }: EditListingClientProps) {
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const produceQuery = useGetProduce(id, { query: { enabled: !!id } });
   const updateProduceMutation = useUpdateProduce();
@@ -122,6 +126,7 @@ export default function EditListingClient({ id }: EditListingClientProps) {
       await deleteProduceMutation.mutateAsync({ id });
       toast.success('Listing deleted successfully', { id: toastId });
       setIsDeleteDialogOpen(false);
+      await queryClient.invalidateQueries({ queryKey: getGetProduceListQueryKey() });
       router.push('/sell/listings');
     } catch (error) {
       toast.error('Failed to delete listing', { id: toastId });
@@ -169,6 +174,10 @@ export default function EditListingClient({ id }: EditListingClientProps) {
 
       if (res.status === 200) {
         toast.success('Listing updated successfully!', { id: toastId });
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: getGetProduceListQueryKey() }),
+          queryClient.invalidateQueries({ queryKey: getGetProduceQueryKey(id) }),
+        ]);
         router.push('/sell/listings');
       } else {
         throw new Error('Failed to update listing');

@@ -80,6 +80,7 @@ export function SubscriptionsTable({
 }: SubscriptionsTableProps) {
   const router = useRouter();
   const hasFilters = statusFilter !== 'all';
+  const subDetailsPathBase = userRole === 'buyer' ? 'shop' : 'sell';
 
   const filtersSlot = (
     <>
@@ -115,7 +116,7 @@ export function SubscriptionsTable({
       disabled={!selectedSubscription}
       onClick={() => {
         if (selectedSubscription) {
-          router.push(`/${userRole}/subscriptions/${selectedSubscription.id}`);
+          router.push(`/${subDetailsPathBase}/subscriptions/${selectedSubscription.id}`);
         }
       }}
       className="h-8 gap-1.5 px-3 text-xs"
