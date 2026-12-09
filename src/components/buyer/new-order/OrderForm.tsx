@@ -1,7 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { Loader2, CalendarDays } from 'lucide-react';
+import { Calendar, CalendarDays, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -17,6 +17,7 @@ import {
   getGetProduceMapQueryKey,
   getGetProduceQueryKey,
 } from '@/lib/api/generated/produce/produce';
+import { getProduceAvailability } from '@/lib/produce-utils';
 
 interface OrderFormProps {
   produceId: string;
@@ -45,14 +46,27 @@ export function OrderForm({
 }: OrderFormProps) {
   const addToCartMutation = useAddToCart();
   const queryClient = useQueryClient();
+  const now = new Date();
+
+  const { isInSeason, isFutureAvailability, isOrderable, availableDateStr } =
+    getProduceAvailability(
+      produce.seasonStart,
+      produce.seasonEnd,
+      produce.availableBy,
+      produce.status,
+      now,
+    );
 
   const maxOzInventory = Math.max(0, Number(produce.totalOzInventory));
   const rawMaxOrderOz =
-    produce.maxOrderQuantityOz === null ? maxOzInventory : Number(produce.maxOrderQuantityOz);
+    produce.maxOrderQuantityOz === null || produce.maxOrderQuantityOz === undefined
+      ? maxOzInventory
+      : Number(produce.maxOrderQuantityOz);
   const effectiveMaxOz = Math.max(0, Math.min(maxOzInventory, rawMaxOrderOz));
   const isOutOfStock = effectiveMaxOz <= 0;
+  const canOrder = isOrderable && !isOutOfStock;
 
-  const defaultQuantity = isOutOfStock
+  const defaultQuantity = !canOrder
     ? 0
     : initialQuantityOz !== undefined
       ? Math.max(0, Math.min(initialQuantityOz, effectiveMaxOz))
@@ -67,9 +81,17 @@ export function OrderForm({
   const frequencyLabel =
     produce.harvestFrequencyDays === 7 ? 'weekly' : `every ${produce.harvestFrequencyDays} days`;
 
+  const submitLabel = !isInSeason
+    ? 'Not In Season'
+    : !isOrderable
+      ? 'Unavailable'
+      : isOutOfStock
+        ? 'Out of Stock'
+        : 'Add to Cart';
+
   const handleSubmit = async (e: React.SubmitEvent) => {
     e.preventDefault();
-    if (isOutOfStock || quantityOz <= 0) return;
+    if (!canOrder || quantityOz <= 0) return;
 
     try {
       await addToCartMutation.mutateAsync({
@@ -100,18 +122,29 @@ export function OrderForm({
           <span className="text-lg">${pricePerOz.toFixed(2)}</span>
         </div>
 
-        <OrderQuantityInput
-          quantityOz={quantityOz}
-          onChange={setQuantityOz}
-          maxOz={effectiveMaxOz}
-        />
+        {isFutureAvailability && isOrderable && (
+          <div className="flex items-center text-red-700 text-xs">
+            <Calendar className="w-3.5 h-3.5 mr-1.5 shrink-0" />
+            Available {availableDateStr}
+          </div>
+        )}
+
+        <div className={!canOrder ? 'opacity-60 pointer-events-none' : undefined}>
+          <OrderQuantityInput
+            quantityOz={quantityOz}
+            onChange={setQuantityOz}
+            maxOz={effectiveMaxOz}
+          />
+        </div>
 
         {produce.isSubscribable && (
-          <OrderSubscriptionToggle
-            isSubscription={isSubscription}
-            onChange={setIsSubscription}
-            frequencyDays={produce.harvestFrequencyDays}
-          />
+          <div className={!canOrder ? 'opacity-60 pointer-events-none' : undefined}>
+            <OrderSubscriptionToggle
+              isSubscription={isSubscription}
+              onChange={setIsSubscription}
+              frequencyDays={produce.harvestFrequencyDays}
+            />
+          </div>
         )}
 
         <div className="pt-4 border-t border-lime/20">
@@ -120,7 +153,7 @@ export function OrderForm({
               <span className="text-lg font-heading font-bold text-deep-forest block">
                 Subtotal:
               </span>
-              {isSubscription && (
+              {isSubscription && canOrder && (
                 <span className="text-xs text-forest-dark flex items-center mt-1">
                   <CalendarDays className="w-3 h-3 mr-1" />
                   Billed now and {frequencyLabel}
@@ -129,7 +162,7 @@ export function OrderForm({
             </div>
             <div className="text-right">
               <span className="text-2xl font-bold text-deep-forest">${totalPrice.toFixed(2)}</span>
-              {isSubscription && (
+              {isSubscription && canOrder && (
                 <span className="text-sm font-medium text-forest-dark block">
                   / {frequencyLabel}
                 </span>
@@ -143,11 +176,11 @@ export function OrderForm({
         <Button
           type="submit"
           variant="lime"
-          disabled={addToCartMutation.isPending || isOutOfStock || quantityOz <= 0}
+          disabled={addToCartMutation.isPending || !canOrder || quantityOz <= 0}
           className="w-full"
         >
           {addToCartMutation.isPending && <Loader2 className="w-5 h-5 mr-2 animate-spin" />}
-          {isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
+          {submitLabel}
         </Button>
       </DialogFooter>
     </form>

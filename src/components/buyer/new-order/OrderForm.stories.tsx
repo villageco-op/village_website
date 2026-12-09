@@ -16,9 +16,26 @@ const mockedQueryClient = new QueryClient({
 
 const MOCK_PRODUCE_ID = 'prod_berry_456';
 
+const getRelativeDateISO = (daysOffset: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() + daysOffset);
+  return date.toISOString();
+};
+
+const IN_SEASON_START = getRelativeDateISO(-30);
+const IN_SEASON_END = getRelativeDateISO(30);
+const OUT_OF_SEASON_START = getRelativeDateISO(-60);
+const OUT_OF_SEASON_END = getRelativeDateISO(-30);
+const FUTURE_DATE = getRelativeDateISO(5);
+const PAST_DATE = getRelativeDateISO(-5);
+
 const defaultProduce = {
   ...MOCK_PRODUCE_DETAILS,
   id: MOCK_PRODUCE_ID,
+  status: 'active' as const,
+  seasonStart: IN_SEASON_START,
+  seasonEnd: IN_SEASON_END,
+  availableBy: PAST_DATE,
 };
 
 const meta: Meta<typeof OrderForm> = {
@@ -51,7 +68,7 @@ export default meta;
 type Story = StoryObj<typeof OrderForm>;
 
 /**
- * Standard view with stock available and subscription enabled.
+ * Standard view with produce in season, active, available, and subscription enabled.
  */
 export const Default: Story = {};
 
@@ -96,6 +113,65 @@ export const AddToCartSuccess: Story = {
 
     const body = within(canvasElement.ownerDocument.body);
     await expect(await body.findByText(/Added to cart!/i)).toBeInTheDocument();
+  },
+};
+
+/**
+ * State when the product is outside its harvest season.
+ */
+export const OutOfSeason: Story = {
+  args: {
+    produce: {
+      ...defaultProduce,
+      title: 'Out of Season Berries',
+      seasonStart: OUT_OF_SEASON_START,
+      seasonEnd: OUT_OF_SEASON_END,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText(/Not In Season/i)).toBeInTheDocument();
+    const submitBtn = await canvas.findByRole('button', { name: /Not In Season/i });
+    await expect(submitBtn).toBeDisabled();
+  },
+};
+
+/**
+ * State when the product listing is not active.
+ */
+export const UnavailableListing: Story = {
+  args: {
+    produce: {
+      ...defaultProduce,
+      title: 'Archived Spinach',
+      status: 'paused',
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const submitBtn = await canvas.findByRole('button', { name: /Unavailable/i });
+    await expect(submitBtn).toBeDisabled();
+  },
+};
+
+/**
+ * State when produce is in season and active, but available on a future date.
+ */
+export const FutureAvailability: Story = {
+  args: {
+    produce: {
+      ...defaultProduce,
+      title: 'Future Garlic',
+      availableBy: FUTURE_DATE,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByText(`Available ${new Date(FUTURE_DATE).toLocaleDateString()}`),
+    ).toBeInTheDocument();
+    const submitBtn = await canvas.findByRole('button', { name: /Add to Cart/i });
+    await expect(submitBtn).toBeEnabled();
   },
 };
 

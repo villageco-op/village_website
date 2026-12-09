@@ -19,6 +19,7 @@ import {
   type ProduceStatus,
   type ProduceStatusProperty,
 } from './api/generated/models';
+import { isWithinDateRange } from './date-utils';
 
 /**
  * A helper to get UI colors for each produce status.
@@ -144,3 +145,37 @@ export const formatWeight = (oz: number) => {
   }
   return `${oz} oz`;
 };
+
+/**
+ * Determines the availability details for a produce listing.
+ * @param seasonStart - The season start date string
+ * @param seasonEnd - The season end date string
+ * @param availableBy - The available by date string
+ * @param status - The produce status
+ * @param now - The current date
+ * @returns If the produce is in season, available, active, and orderable
+ */
+export function getProduceAvailability(
+  seasonStart: string,
+  seasonEnd: string,
+  availableBy: string,
+  status: string | null,
+  now: Date,
+) {
+  const start = new Date(seasonStart);
+  const end = new Date(seasonEnd);
+  const availableByDate = new Date(availableBy);
+
+  const isInSeason = isWithinDateRange(start, end, now);
+  const isActive = status === 'active';
+  const isFutureAvailability = availableByDate > now;
+  const isOrderable = isInSeason && isActive;
+
+  return {
+    isInSeason,
+    isActive,
+    isFutureAvailability,
+    isOrderable,
+    availableDateStr: availableByDate.toLocaleDateString(),
+  };
+}

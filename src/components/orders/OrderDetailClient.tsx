@@ -14,9 +14,8 @@ import { OrderStatusReportCard } from './OrderStatusReportCard';
 import { OrderSummaryCard } from './OrderSummaryCard';
 import { RescheduleOrderDialog } from './RescheduleOrderDialog';
 
-import { ReorderForm } from '@/components/buyer/new-order/ReorderForm';
+import { ReorderDialog } from '@/components/buyer/new-order/ReorderDialog';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
 import { PageHeader } from '@/components/ui/page-header';
 import { NotFoundState } from '@/components/ui/state-displays';
@@ -285,11 +284,7 @@ export default function OrderDetailClient({
         currentScheduledTime={order.scheduledTime}
         isPending={rescheduleMutation.isPending}
       />
-      <Dialog open={isReorderOpen} onOpenChange={setIsReorderOpen}>
-        <DialogContent className="max-w-md p-0 border-none bg-transparent shadow-none">
-          <ReorderForm orderId={id} onClose={() => setIsReorderOpen(false)} />
-        </DialogContent>
-      </Dialog>
+      <ReorderDialog orderId={isReorderOpen ? id : null} onClose={() => setIsReorderOpen(false)} />
       <CreateReviewDialog
         isOpen={isReviewOpen}
         onClose={() => setIsReviewOpen(false)}
