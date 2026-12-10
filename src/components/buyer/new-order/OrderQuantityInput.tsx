@@ -43,7 +43,7 @@ export function OrderQuantityInput({ quantityOz, onChange, maxOz }: OrderQuantit
           disabled={maxOz <= 0}
         />
       </div>
-      <p className="text-xs text-ink-3">
+      <p className="text-xs text-ink-2">
         {maxOz > 0 ? `${maxOz.toFixed(1)} oz available` : 'Out of stock'}
       </p>
     </div>

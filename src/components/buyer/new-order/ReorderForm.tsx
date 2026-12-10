@@ -1,6 +1,7 @@
 'use client';
 
-import { Calendar, Loader2, ShoppingCart, X } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Calendar, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -8,124 +9,106 @@ import { OrderQuantityInput } from './OrderQuantityInput';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
-import { FormErrorState } from '@/components/ui/state-displays';
-import { useAddToCart } from '@/lib/api/generated/cart/cart';
+import { getGetCartQueryKey, useAddToCart } from '@/lib/api/generated/cart/cart';
 import type { OrderItemDetails } from '@/lib/api/generated/models';
-import { useGetOrderById } from '@/lib/api/generated/orders/orders';
+import {
+  getGetProduceListQueryKey,
+  getGetProduceMapQueryKey,
+  getGetProduceQueryKey,
+} from '@/lib/api/generated/produce/produce';
+import { getProduceAvailability } from '@/lib/produce-utils';
 
 interface ReorderFormProps {
-  orderId: string;
-  onClose: () => void;
+  items: OrderItemDetails[];
+  onClose?: () => void;
+}
+
+function getItemMaxOz(item: OrderItemDetails): number {
+  const inventoryOz = Math.max(0, Number(item.produceTotalOzInventory));
+  const rawLimitOz =
+    item.maxOrderQuantityOz === null || item.maxOrderQuantityOz === undefined
+      ? inventoryOz
+      : Number(item.maxOrderQuantityOz);
+  return Math.max(0, Math.min(inventoryOz, rawLimitOz));
 }
 
 /**
- * The order form modal for reordering a set of products.
- * @param props - Props for the order form
- * @param props.orderId - The order Id
+ * Reorder form rendered once historical order items are loaded.
+ * @param props - Props for the reorder form
+ * @param props.items - Line items from the previous order
  * @param props.onClose - Called when closed
- * @returns A small form component with order inputs
+ * @returns A form component with selectable reorder items and quantities
  */
-export function ReorderForm({ orderId, onClose }: ReorderFormProps) {
-  const { data: orderRes, isLoading, error, refetch } = useGetOrderById(orderId);
-
-  if (isLoading) {
-    return (
-      <Card>
-        <LoadingSkeleton />
-      </Card>
-    );
-  }
-
-  const hasError = !!error || !orderRes?.data || orderRes.status !== 200;
-
-  if (hasError) {
-    return (
-      <div className="w-full max-w-lg sm:max-w-md mx-auto">
-        <FormErrorState
-          title="Failed to load order details"
-          description="We couldn't retrieve the items from this order."
-          onRetry={() => void refetch()}
-        />
-      </div>
-    );
-  }
-
-  return <ReorderFormContent items={orderRes.data.items} onClose={onClose} />;
-}
-
-function ReorderFormContent({
-  items,
-  onClose,
-}: {
-  items: OrderItemDetails[];
-  onClose: () => void;
-}) {
+export function ReorderForm({ items, onClose }: ReorderFormProps) {
   const addToCartMutation = useAddToCart();
-
-  const getItemAvailability = (item: OrderItemDetails) => {
-    const now = new Date();
-    const start = new Date(item.produceSeasonStart);
-    const end = new Date(item.produceSeasonEnd);
-    const availableBy = new Date(item.produceAvailableBy);
-
-    const isInSeason = now >= start && now <= end;
-    const isActive = item.produceStatus === 'active';
-    const isFutureAvailability = availableBy > now;
-
-    return {
-      isInSeason,
-      isActive,
-      isFutureAvailability,
-      isOrderable: isInSeason && isActive,
-      availableDateStr: availableBy.toLocaleDateString(),
-    };
-  };
+  const queryClient = useQueryClient();
+  const now = new Date();
 
   const [itemsState, setItemsState] = useState<
     Record<string, { quantityOz: number; selected: boolean }>
   >(() => {
     const initialStore: Record<string, { quantityOz: number; selected: boolean }> = {};
     items.forEach((item) => {
-      const { isOrderable } = getItemAvailability(item);
+      const { isOrderable } = getProduceAvailability(
+        item.produceSeasonStart,
+        item.produceSeasonEnd,
+        item.produceAvailableBy,
+        item.produceStatus,
+        now,
+      );
+      const maxOz = getItemMaxOz(item);
+      const requestedQty = Math.max(0, Number(item.quantityOz));
+      const clampedQty = maxOz > 0 ? Math.min(requestedQty, maxOz) : 0;
+
       initialStore[item.productId] = {
-        quantityOz: Math.max(0, parseFloat(item.quantityOz)),
-        selected: isOrderable,
+        quantityOz: clampedQty,
+        selected: isOrderable && maxOz > 0 && clampedQty > 0,
       };
     });
     return initialStore;
   });
 
-  const selectedItems = items.filter((item) => itemsState[item.productId]?.selected);
+  const selectedItems = items.filter((item) => {
+    const state = itemsState[item.productId];
+    return Boolean(state?.selected && state.quantityOz > 0);
+  });
 
   const totalPrice = selectedItems.reduce((acc, item) => {
     const pricePerOz = Number(item.pricePerOz);
-    const qty = itemsState[item.productId]?.quantityOz || 0;
+    const qty = itemsState[item.productId]?.quantityOz ?? 0;
     return acc + pricePerOz * qty;
   }, 0);
 
-  const handleToggleItem = (productId: string, isOrderable: boolean) => {
-    if (!isOrderable) return;
+  const handleToggleItem = (productId: string, canSelect: boolean) => {
+    if (!canSelect) return;
 
     setItemsState((prev) => {
-      const currentItem = prev[productId];
-      const newSelected = currentItem ? !currentItem?.selected : true;
-
+      const currentItem = prev[productId] ?? { quantityOz: 0, selected: false };
       return {
         ...prev,
-        [productId]: { ...currentItem, selected: newSelected },
+        [productId]: {
+          ...currentItem,
+          selected: !currentItem.selected,
+        },
       };
     });
   };
 
   const handleQuantityChange = (productId: string, val: number) => {
-    setItemsState((prev) => ({
-      ...prev,
-      [productId]: { ...prev[productId], quantityOz: val },
-    }));
+    setItemsState((prev) => {
+      const currentItem = prev[productId] ?? { quantityOz: 0, selected: false };
+      return {
+        ...prev,
+        [productId]: {
+          ...currentItem,
+          quantityOz: val,
+          selected: val > 0 ? currentItem.selected : false,
+        },
+      };
+    });
   };
 
   const handleSubmit = async (e: React.SubmitEvent) => {
@@ -136,7 +119,6 @@ function ReorderFormContent({
     }
 
     try {
-      // Add each selected item to cart
       await Promise.all(
         selectedItems.map((item) =>
           addToCartMutation.mutateAsync({
@@ -149,114 +131,116 @@ function ReorderFormContent({
         ),
       );
       toast.success('Items added to cart!');
-      onClose();
-    } catch (err) {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: getGetCartQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getGetProduceListQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getGetProduceMapQueryKey() }),
+        ...selectedItems.map((item) =>
+          queryClient.invalidateQueries({ queryKey: getGetProduceQueryKey(item.productId) }),
+        ),
+      ]);
+      if (onClose) onClose();
+    } catch {
       toast.error('Failed to add items to cart.');
     }
   };
 
   return (
-    <Card className="z-50 rounded-xl border border-forest-dark/10 shadow-lg bg-white overflow-auto max-h-screen relative flex flex-col w-full max-w-lg sm:max-w-md mx-auto">
-      <CardHeader className="bg-off-white border-b border-lime/20 pb-4 pr-12">
-        <CardTitle className="font-heading text-xl text-deep-forest">Reorder Items</CardTitle>
-        <Button
-          variant="ghost"
-          title="Close button"
-          size="icon"
-          className="absolute right-2 top-2"
-          onClick={onClose}
-        >
-          <X className="w-5 h-5" />
-        </Button>
-      </CardHeader>
+    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-6 pt-2">
+      <div className="space-y-4">
+        {items.map((item) => {
+          const { isInSeason, isOrderable, availableDateStr, isFutureAvailability } =
+            getProduceAvailability(
+              item.produceSeasonStart,
+              item.produceSeasonEnd,
+              item.produceAvailableBy,
+              item.produceStatus,
+              now,
+            );
+          const maxOz = getItemMaxOz(item);
+          const canSelect = isOrderable && maxOz > 0;
+          const pricePerOz = Number(item.pricePerOz);
+          const itemState = itemsState[item.productId] ?? { quantityOz: 0, selected: false };
+          const isChecked = itemState.selected && canSelect;
 
-      <form onSubmit={(e) => void handleSubmit(e)} className="overflow-y-auto flex-1">
-        <CardContent className="space-y-4 pt-6">
-          {items.map((item) => {
-            const { isInSeason, isOrderable, availableDateStr, isFutureAvailability } =
-              getItemAvailability(item);
-            const pricePerOz = Number(item.pricePerOz);
-            const inventoryOz = parseFloat(item.produceTotalOzInventory);
-            const limitOz = item.maxOrderQuantityOz
-              ? parseFloat(item.maxOrderQuantityOz)
-              : inventoryOz;
-            const maxOz = Math.min(inventoryOz, limitOz);
-
-            return (
-              <div
-                key={item.id}
-                className={`p-4 rounded-lg border transition-colors ${!isOrderable ? 'bg-slate-50 opacity-90' : 'bg-slate-50/50 border-border'}`}
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="flex items-start gap-3 flex-1">
-                    <Checkbox
-                      id={`check-${item.id}`}
-                      disabled={!isOrderable}
-                      title="Item Checkbox"
-                      checked={!!itemsState[item.productId]?.selected && isOrderable}
-                      onCheckedChange={() => handleToggleItem(item.productId, isOrderable)}
-                    />
-                    <div className="min-w-0">
-                      <Label
-                        htmlFor={`check-${item.id}`}
-                        className={`font-bold block truncate ${isOrderable ? 'text-deep-forest cursor-pointer' : 'text-slate-500'}`}
-                      >
-                        {item.productName}
-                      </Label>
-                      <div className="text-xs text-ink-2 font-medium">
-                        ${pricePerOz.toFixed(2)} / oz
-                      </div>
-                      {!isInSeason && (
-                        <Badge variant="destructive" className="mt-1 text-[10px] uppercase">
-                          Not In Season
-                        </Badge>
-                      )}
-                      {isFutureAvailability && isOrderable && (
-                        <div className="flex items-center text-red-700 text-[10px] mt-1">
-                          <Calendar className="w-3 h-3 mr-1" /> Available {availableDateStr}
-                        </div>
-                      )}
+          return (
+            <div
+              key={item.id}
+              className={`p-4 rounded-lg border transition-colors ${
+                !canSelect
+                  ? 'bg-slate-50 opacity-90 border-border'
+                  : 'bg-slate-50/50 border-lime/20'
+              }`}
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-3 flex-1 min-w-0">
+                  <Checkbox
+                    id={`check-${item.id}`}
+                    disabled={!canSelect}
+                    title="Item Checkbox"
+                    checked={isChecked}
+                    onCheckedChange={() => handleToggleItem(item.productId, canSelect)}
+                  />
+                  <div className="min-w-0">
+                    <Label
+                      htmlFor={`check-${item.id}`}
+                      className={`font-bold block truncate ${
+                        canSelect ? 'text-deep-forest cursor-pointer' : 'text-slate-500'
+                      }`}
+                    >
+                      {item.productName}
+                    </Label>
+                    <div className="text-xs text-ink-2 font-medium">
+                      ${pricePerOz.toFixed(2)} / oz
                     </div>
-                  </div>
-
-                  <div
-                    className={`w-full sm:w-32 ${itemsState[item.productId]?.selected ? 'opacity-100' : 'opacity-100 pointer-events-none'}`}
-                  >
-                    <OrderQuantityInput
-                      quantityOz={itemsState[item.productId]?.quantityOz || 8}
-                      onChange={(val) => handleQuantityChange(item.productId, val)}
-                      maxOz={maxOz}
-                    />
-                    <p className="text-[10px] text-ink-3 mt-1 text-right sm:text-left">
-                      Max: {maxOz.toFixed(1)} oz
-                    </p>
+                    {!isInSeason && (
+                      <Badge variant="destructive" className="mt-1 text-[10px] uppercase">
+                        Not In Season
+                      </Badge>
+                    )}
+                    {isFutureAvailability && isOrderable && (
+                      <div className="flex items-center text-red-700 text-[10px] mt-1">
+                        <Calendar className="w-3 h-3 mr-1" /> Available {availableDateStr}
+                      </div>
+                    )}
                   </div>
                 </div>
+
+                <div
+                  className={`w-full sm:w-32 ${
+                    isChecked ? 'opacity-100' : 'opacity-90 pointer-events-none'
+                  }`}
+                >
+                  <OrderQuantityInput
+                    quantityOz={itemState.quantityOz}
+                    onChange={(val) => handleQuantityChange(item.productId, val)}
+                    maxOz={maxOz}
+                  />
+                </div>
               </div>
-            );
-          })}
-        </CardContent>
+            </div>
+          );
+        })}
+      </div>
 
-        <CardFooter className="flex-col gap-4 pt-4 pb-6 border-t border-border sticky bottom-0 bg-white">
-          <div className="w-full flex justify-between items-center px-1">
-            <span className="font-heading font-bold text-deep-forest">Estimated Total:</span>
-            <span className="text-xl font-bold text-deep-forest">${totalPrice.toFixed(2)}</span>
-          </div>
+      <div className="pt-4 border-t border-lime/20">
+        <div className="flex justify-between items-center">
+          <span className="text-lg font-heading font-bold text-deep-forest">Estimated Total:</span>
+          <span className="text-2xl font-bold text-deep-forest">${totalPrice.toFixed(2)}</span>
+        </div>
+      </div>
 
-          <Button
-            type="submit"
-            disabled={addToCartMutation.isPending || selectedItems.length === 0}
-            className="w-full bg-lime text-forest-dark hover:bg-lime-light font-bold h-12"
-          >
-            {addToCartMutation.isPending ? (
-              <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-            ) : (
-              <ShoppingCart className="w-5 h-5 mr-2" />
-            )}
-            Add {selectedItems.length} items to Cart
-          </Button>
-        </CardFooter>
-      </form>
-    </Card>
+      <DialogFooter className="pt-2">
+        <Button
+          type="submit"
+          variant="lime"
+          disabled={addToCartMutation.isPending || selectedItems.length === 0}
+          className="w-full"
+        >
+          {addToCartMutation.isPending && <Loader2 className="w-5 h-5 mr-2 animate-spin" />}
+          Add {selectedItems.length} {selectedItems.length === 1 ? 'item' : 'items'} to Cart
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }
