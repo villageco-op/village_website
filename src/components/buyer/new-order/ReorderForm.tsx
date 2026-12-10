@@ -168,7 +168,7 @@ export function ReorderForm({ items, onClose }: ReorderFormProps) {
               key={item.id}
               className={`p-4 rounded-lg border transition-colors ${
                 !canSelect
-                  ? 'bg-slate-50 opacity-80 border-border'
+                  ? 'bg-slate-50 opacity-90 border-border'
                   : 'bg-slate-50/50 border-lime/20'
               }`}
             >
@@ -208,7 +208,7 @@ export function ReorderForm({ items, onClose }: ReorderFormProps) {
 
                 <div
                   className={`w-full sm:w-32 ${
-                    isChecked ? 'opacity-100' : 'opacity-60 pointer-events-none'
+                    isChecked ? 'opacity-100' : 'opacity-90 pointer-events-none'
                   }`}
                 >
                   <OrderQuantityInput

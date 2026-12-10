@@ -23,7 +23,7 @@ export const BASE_MOCK_PRODUCE: Produce = {
   availableBy: '2026-06-01T08:00:00Z',
   harvestFrequencyDays: 7,
   seasonStart: '2026-05-01T00:00:00Z',
-  seasonEnd: '2026-11-01T00:00:00Z',
+  seasonEnd: '2026-05-01T00:00:00Z',
   images: ['https://images.unsplash.com/photo-1540420773420-3366772f4999'],
   isSubscribable: true,
   status: ProduceStatus.active,

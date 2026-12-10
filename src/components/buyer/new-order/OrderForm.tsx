@@ -129,7 +129,7 @@ export function OrderForm({
           </div>
         )}
 
-        <div className={!canOrder ? 'opacity-60 pointer-events-none' : undefined}>
+        <div className={!canOrder ? 'opacity-90 pointer-events-none' : undefined}>
           <OrderQuantityInput
             quantityOz={quantityOz}
             onChange={setQuantityOz}
@@ -138,7 +138,7 @@ export function OrderForm({
         </div>
 
         {produce.isSubscribable && (
-          <div className={!canOrder ? 'opacity-60 pointer-events-none' : undefined}>
+          <div className={!canOrder ? 'opacity-90 pointer-events-none' : undefined}>
             <OrderSubscriptionToggle
               isSubscription={isSubscription}
               onChange={setIsSubscription}

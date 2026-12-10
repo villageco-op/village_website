@@ -6,6 +6,7 @@ import { http, HttpResponse, delay } from 'msw';
 import { OrderDialog } from './OrderDialog';
 
 import { Toaster } from '@/components/ui/sonner';
+import { MOCK_PRODUCE_DETAILS } from '@/lib/storybook/mocks/produce.mock';
 
 const mockedQueryClient = new QueryClient({
   defaultOptions: {
@@ -14,16 +15,6 @@ const mockedQueryClient = new QueryClient({
 });
 
 const MOCK_PRODUCE_ID = 'prod_berry_456';
-
-const defaultProducePayload = {
-  id: MOCK_PRODUCE_ID,
-  title: 'Heirloom Tomatoes',
-  pricePerOz: '0.25',
-  totalOzInventory: '160',
-  maxOrderQuantityOz: '160',
-  isSubscribable: true,
-  harvestFrequencyDays: 7,
-};
 
 const meta: Meta<typeof OrderDialog> = {
   title: 'Buyer/NewOrder/OrderDialog',
@@ -59,14 +50,14 @@ export const Default: Story = {
     msw: {
       handlers: [
         http.get(`*/api/produce/${MOCK_PRODUCE_ID}`, () => {
-          return HttpResponse.json(defaultProducePayload);
+          return HttpResponse.json(MOCK_PRODUCE_DETAILS);
         }),
       ],
     },
   },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
-    await expect(await body.findByText(/Order Heirloom Tomatoes/i)).toBeInTheDocument();
+    await expect(await body.findByText(/Order Fresh Organic Microgreens/i)).toBeInTheDocument();
   },
 };
 
@@ -79,7 +70,7 @@ export const Loading: Story = {
       handlers: [
         http.get(`*/api/produce/${MOCK_PRODUCE_ID}`, async () => {
           await delay('infinite');
-          return HttpResponse.json(defaultProducePayload);
+          return HttpResponse.json(MOCK_PRODUCE_DETAILS);
         }),
       ],
     },
@@ -115,7 +106,7 @@ export const FirstOpenLowStock: Story = {
         http.get(`*/api/produce/${MOCK_PRODUCE_ID}`, async () => {
           await delay(100);
           return HttpResponse.json({
-            ...defaultProducePayload,
+            ...MOCK_PRODUCE_DETAILS,
             title: 'Limited Microgreens',
             totalOzInventory: '4.5',
             maxOrderQuantityOz: '4.5',
@@ -140,7 +131,7 @@ export const OutOfStock: Story = {
       handlers: [
         http.get(`*/api/produce/${MOCK_PRODUCE_ID}`, () => {
           return HttpResponse.json({
-            ...defaultProducePayload,
+            ...MOCK_PRODUCE_DETAILS,
             title: 'Sold Out Cherries',
             totalOzInventory: '0',
             maxOrderQuantityOz: '160',
@@ -168,7 +159,7 @@ export const SubmitOrderFlow: Story = {
     msw: {
       handlers: [
         http.get(`*/api/produce/${MOCK_PRODUCE_ID}`, () => {
-          return HttpResponse.json(defaultProducePayload);
+          return HttpResponse.json(MOCK_PRODUCE_DETAILS);
         }),
         http.post('*/api/cart/add', () => {
           return HttpResponse.json({ success: true }, { status: 200 });
