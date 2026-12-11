@@ -13,6 +13,12 @@ on:
         description: 'PR Number'
         required: true
         default: '1'
+      sha:
+        description: 'Commit SHA to attach status to (optional for workflow_dispatch)'
+        required: false
+
+permissions:
+  pull-requests: read
 
 jobs:
   check-vercel-and-trigger:
@@ -26,27 +32,55 @@ jobs:
     steps:
       - name: Verify Deployment is Ready
         id: check_status
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          COMMENT_BODY="${{ github.event.comment.body }}"
-          
-          if echo "$COMMENT_BODY" | grep -q "Ready"; then
-            echo "✅ Vercel deployment is ready!"
-            
-            PREVIEW_URL=$(echo "$COMMENT_BODY" | grep -oE 'https://[a-zA-Z0-9_-]+\.vercel\.app' | head -n 1)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            PR_NUM="${{ inputs.pr_num }}"
+            PREVIEW_URL="${{ inputs.target_url }}"
+            HEAD_SHA="${{ inputs.sha }}"
 
-            PR_JSON=$(gh api repos/${{ github.repository }}/pulls/${{ github.event.issue.number }})
-            HEAD_SHA=$(echo "$PR_JSON" | jq -r '.head.sha')
-            
-            echo "preview_url=$PREVIEW_URL" >> $GITHUB_OUTPUT
-            echo "head_sha=$HEAD_SHA" >> $GITHUB_OUTPUT
-            echo "IS_READY=true" >> $GITHUB_ENV
+            if [ -z "$HEAD_SHA" ] && [ -n "$PR_NUM" ]; then
+              HEAD_SHA=$(gh api "repos/${{ github.repository }}/pulls/${PR_NUM}" --jq '.head.sha')
+            fi
+
+            if [ -z "$HEAD_SHA" ] || [ -z "$PREVIEW_URL" ]; then
+              echo "Missing head_sha or target_url for workflow_dispatch" >&2
+              exit 1
+            fi
+
+            echo "pr_num=$PR_NUM" >> "$GITHUB_OUTPUT"
+            echo "preview_url=$PREVIEW_URL" >> "$GITHUB_OUTPUT"
+            echo "head_sha=$HEAD_SHA" >> "$GITHUB_OUTPUT"
+            echo "IS_READY=true" >> "$GITHUB_ENV"
+            exit 0
+          fi
+
+          COMMENT_BODY="${{ github.event.comment.body }}"
+          PR_NUM="${{ github.event.issue.number }}"
+
+          if echo "$COMMENT_BODY" | grep -qiE "ready|deployed"; then
+            echo "Vercel deployment is ready."
+            PREVIEW_URL=$(echo "$COMMENT_BODY" | grep -oE 'https://[a-zA-Z0-9._-]+\.vercel\.app' | head -n 1)
+            HEAD_SHA=$(gh api "repos/${{ github.repository }}/pulls/${PR_NUM}" --jq '.head.sha')
+
+            if [ -z "$HEAD_SHA" ] || [ -z "$PREVIEW_URL" ]; then
+              echo "Missing HEAD_SHA or PREVIEW_URL from PR #${PR_NUM}" >&2
+              exit 1
+            fi
+
+            echo "pr_num=$PR_NUM" >> "$GITHUB_OUTPUT"
+            echo "preview_url=$PREVIEW_URL" >> "$GITHUB_OUTPUT"
+            echo "head_sha=$HEAD_SHA" >> "$GITHUB_OUTPUT"
+            echo "IS_READY=true" >> "$GITHUB_ENV"
           else
-            echo "⏳ Vercel deployment is still building or failed. Skipping smoke test."
-            echo "IS_READY=false" >> $GITHUB_ENV
+            echo "Vercel deployment is not ready yet; skipping smoke test dispatch."
+            echo "IS_READY=false" >> "$GITHUB_ENV"
           fi
 
       - name: Generate GitHub App Token
         id: generate_token
+        if: env.IS_READY == 'true'
         uses: actions/create-github-app-token@v1
         with:
           app-id: ${{ secrets.E2E_APP_ID }}
@@ -55,6 +89,7 @@ jobs:
           repositories: e2e-tests
 
       - name: Trigger E2E Smoke Tests
+        if: env.IS_READY == 'true'
         uses: peter-evans/repository-dispatch@v3
         with:
           token: ${{ steps.generate_token.outputs.token }}
@@ -63,7 +98,7 @@ jobs:
           client-payload: >
             {
               "repo": "${{ github.repository }}",
-              "pr_num": "${{ github.event.issue.number }}",
+              "pr_num": "${{ steps.check_status.outputs.pr_num }}",
               "sha": "${{ steps.check_status.outputs.head_sha }}",
               "target_url": "${{ steps.check_status.outputs.preview_url }}"
             }
