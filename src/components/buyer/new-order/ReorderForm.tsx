@@ -124,7 +124,7 @@ export function ReorderForm({ items, onClose }: ReorderFormProps) {
           addToCartMutation.mutateAsync({
             data: {
               productId: item.productId,
-              quantityOz: Math.round(itemsState[item.productId].quantityOz),
+              quantityOz: itemsState[item.productId].quantityOz,
               isSubscription: false,
             },
           }),

@@ -71,10 +71,10 @@ export default function SellerSubscriptionDetailClient({
       });
 
       await queryClient.invalidateQueries({
-        queryKey: [getGetSubscriptionByIdQueryKey(id)],
+        queryKey: getGetSubscriptionByIdQueryKey(id),
       });
       await queryClient.invalidateQueries({
-        queryKey: [getGetSubscriptionsQueryKey()],
+        queryKey: getGetSubscriptionsQueryKey(),
       });
 
       await refetch();
@@ -92,10 +92,10 @@ export default function SellerSubscriptionDetailClient({
       await updateMutation.mutateAsync({ id, data: { status: 'active', cancelReason: undefined } });
 
       await queryClient.invalidateQueries({
-        queryKey: [getGetSubscriptionByIdQueryKey(id)],
+        queryKey: getGetSubscriptionByIdQueryKey(id),
       });
       await queryClient.invalidateQueries({
-        queryKey: [getGetSubscriptionsQueryKey()],
+        queryKey: getGetSubscriptionsQueryKey(),
       });
 
       await refetch();
