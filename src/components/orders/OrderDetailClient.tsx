@@ -85,11 +85,11 @@ export default function OrderDetailClient({
       await cancelMutation.mutateAsync({ id, data: { reason } });
 
       await queryClient.invalidateQueries({
-        queryKey: [getGetOrderByIdQueryKey(id)],
+        queryKey: getGetOrderByIdQueryKey(id),
       });
 
       await queryClient.invalidateQueries({
-        queryKey: [getGetOrdersQueryKey()],
+        queryKey: getGetOrdersQueryKey(),
       });
 
       await refetch();
@@ -107,11 +107,11 @@ export default function OrderDetailClient({
       await rescheduleMutation.mutateAsync({ id, data: { newTime: newTimeIso } });
 
       await queryClient.invalidateQueries({
-        queryKey: [getGetOrderByIdQueryKey(id)],
+        queryKey: getGetOrderByIdQueryKey(id),
       });
 
       await queryClient.invalidateQueries({
-        queryKey: [getGetOrdersQueryKey()],
+        queryKey: getGetOrdersQueryKey(),
       });
 
       await refetch();
@@ -127,7 +127,7 @@ export default function OrderDetailClient({
     const toastId = toast.loading('Submitting report...');
     try {
       await reportMutation.mutateAsync({ id, data: { report: reportStatus } });
-      await queryClient.invalidateQueries({ queryKey: [getGetOrderByIdQueryKey(id)] });
+      await queryClient.invalidateQueries({ queryKey: getGetOrderByIdQueryKey(id) });
       await refetch();
       toast.success('Status report submitted successfully.', { id: toastId });
     } catch (error) {
@@ -139,7 +139,7 @@ export default function OrderDetailClient({
     const toastId = toast.loading('Opening dispute...');
     try {
       await disputeMutation.mutateAsync({ id });
-      await queryClient.invalidateQueries({ queryKey: [getGetOrderByIdQueryKey(id)] });
+      await queryClient.invalidateQueries({ queryKey: getGetOrderByIdQueryKey(id) });
       await refetch();
       toast.success('Dispute opened successfully. We will contact you via email.', { id: toastId });
     } catch (error) {

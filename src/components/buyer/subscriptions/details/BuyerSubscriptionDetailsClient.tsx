@@ -50,10 +50,10 @@ export default function BuyerSubscriptionDetailClient({
     mutation: {
       onSuccess: () => {
         void queryClient.invalidateQueries({
-          queryKey: [getGetSubscriptionByIdQueryKey(id)],
+          queryKey: getGetSubscriptionByIdQueryKey(id),
         });
         void queryClient.invalidateQueries({
-          queryKey: [getGetSubscriptionsQueryKey()],
+          queryKey: getGetSubscriptionsQueryKey(),
         });
       },
     },
@@ -77,10 +77,10 @@ export default function BuyerSubscriptionDetailClient({
       await updateMutation.mutateAsync({ id, data: { status: 'canceled', cancelReason: reason } });
 
       await queryClient.invalidateQueries({
-        queryKey: [getGetSubscriptionByIdQueryKey(id)],
+        queryKey: getGetSubscriptionByIdQueryKey(id),
       });
       await queryClient.invalidateQueries({
-        queryKey: [getGetSubscriptionsQueryKey()],
+        queryKey: getGetSubscriptionsQueryKey(),
       });
 
       await refetch();
@@ -101,10 +101,10 @@ export default function BuyerSubscriptionDetailClient({
       await updateMutation.mutateAsync({ id, data: { status: newStatus } });
 
       await queryClient.invalidateQueries({
-        queryKey: [getGetSubscriptionByIdQueryKey(id)],
+        queryKey: getGetSubscriptionByIdQueryKey(id),
       });
       await queryClient.invalidateQueries({
-        queryKey: [getGetSubscriptionsQueryKey()],
+        queryKey: getGetSubscriptionsQueryKey(),
       });
 
       await refetch();
@@ -124,10 +124,10 @@ export default function BuyerSubscriptionDetailClient({
       });
 
       await queryClient.invalidateQueries({
-        queryKey: [getGetSubscriptionByIdQueryKey(id)],
+        queryKey: getGetSubscriptionByIdQueryKey(id),
       });
       await queryClient.invalidateQueries({
-        queryKey: [getGetSubscriptionsQueryKey()],
+        queryKey: getGetSubscriptionsQueryKey(),
       });
 
       await refetch();

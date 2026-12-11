@@ -88,7 +88,7 @@ export function CreateReviewDialog({
       });
 
       await queryClient.invalidateQueries({
-        queryKey: [getGetOrderByIdQueryKey(orderId)],
+        queryKey: getGetOrderByIdQueryKey(orderId),
       });
 
       toast.success('Review submitted successfully! Thank you.', { id: toastId });
