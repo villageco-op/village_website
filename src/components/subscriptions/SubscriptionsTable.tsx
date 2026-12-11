@@ -115,7 +115,7 @@ export function SubscriptionsTable({
       disabled={!selectedSubscription}
       onClick={() => {
         if (selectedSubscription) {
-          router.push(`/${userRole}/subscriptions/${selectedSubscription.id}`);
+          router.push(`/subscriptions/${selectedSubscription.id}`);
         }
       }}
       className="h-8 gap-1.5 px-3 text-xs"

@@ -1,6 +1,6 @@
 'use client';
 
-import router from 'next/router';
+import { useRouter } from 'next/navigation';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -37,6 +37,8 @@ export function BrowseProduceTable({
   onOrderItem,
   onGrowerClick,
 }: BrowseProduceTableProps) {
+  const router = useRouter();
+
   return (
     <Card className="overflow-hidden">
       <CardContent className="p-0">
@@ -65,6 +67,7 @@ export function BrowseProduceTable({
                     name={item.sellerName || undefined}
                     id={item.sellerId}
                     onNameClick={() => onGrowerClick(item.sellerId)}
+                    avatarFallback={false}
                   />
                   <TableCell>
                     {formatWeight(Number(item.amount) || 0)} · {getDayFromDate(item.availableBy)}

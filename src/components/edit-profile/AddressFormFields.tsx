@@ -83,7 +83,10 @@ export function AddressFormFields({ value, onChange, required = false }: Address
           </Label>
           <Select
             value={value.state}
-            onValueChange={(val) => updateField('state', val)}
+            onValueChange={(val) => {
+              if (val === '' && value.state) return;
+              updateField('state', val);
+            }}
             required={required}
           >
             <SelectTrigger id="state" className="w-full">

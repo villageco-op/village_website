@@ -164,6 +164,11 @@ export type addToCartResponse200 = {
   status: 200
 }
 
+export type addToCartResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
 export type addToCartResponse401 = {
   data: ErrorResponse
   status: 401
@@ -177,7 +182,7 @@ export type addToCartResponse404 = {
 export type addToCartResponseSuccess = (addToCartResponse200) & {
   headers: Headers;
 };
-export type addToCartResponseError = (addToCartResponse401 | addToCartResponse404) & {
+export type addToCartResponseError = (addToCartResponse400 | addToCartResponse401 | addToCartResponse404) & {
   headers: Headers;
 };
 
@@ -340,6 +345,11 @@ export type updateCartItemResponse200 = {
   status: 200
 }
 
+export type updateCartItemResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
 export type updateCartItemResponse401 = {
   data: ErrorResponse
   status: 401
@@ -353,7 +363,7 @@ export type updateCartItemResponse404 = {
 export type updateCartItemResponseSuccess = (updateCartItemResponse200) & {
   headers: Headers;
 };
-export type updateCartItemResponseError = (updateCartItemResponse401 | updateCartItemResponse404) & {
+export type updateCartItemResponseError = (updateCartItemResponse400 | updateCartItemResponse401 | updateCartItemResponse404) & {
   headers: Headers;
 };
 

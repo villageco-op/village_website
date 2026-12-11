@@ -30,7 +30,7 @@ export default function BuyerDashboardClient() {
     isLoading: isOrdersLoading,
     isError: isOrdersError,
     refetch: refetchOrders,
-  } = useGetOrders({ role: 'buyer', status: 'pending', limit: 5 });
+  } = useGetOrders({ role: 'buyer', status: ['pending', 'paid'], limit: 5 });
 
   const {
     data: subsResponse,

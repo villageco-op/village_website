@@ -1,19 +1,15 @@
 'use client';
 
-import { ShoppingCart } from 'lucide-react';
-import { VisuallyHidden } from 'radix-ui';
 import { useState } from 'react';
-
-import { BuyerOrderForm } from '../new-order/OrderBuyerForm';
 
 import BuyerActivityDashboard from './BuyerActivityDashboard';
 import ProduceHeaderCard from './ProduceHeaderCard';
 import ProduceReviews from './ProduceReviews';
 import SellerInfoMapCard from './SellerInfoMapCard';
 
+import { OrderDialog } from '@/components/buyer/new-order/OrderDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
 import { PageHeader } from '@/components/ui/page-header';
 import { NotFoundState } from '@/components/ui/state-displays';
@@ -56,9 +52,11 @@ export default function ProduceListingClient({ id }: ProduceListingClientProps) 
           title={produce.title}
           subtitle={
             <p className="flex items-center gap-2 mb-2">
-              <Badge variant="outline" className="capitalize">
-                {produce.produceType?.replace('_', ' ')}
-              </Badge>
+              {produce.produceType && (
+                <Badge variant="outline" className="capitalize">
+                  {produce.produceType.replace('_', ' ')}
+                </Badge>
+              )}
               {produce.isSubscribable && (
                 <Badge className="bg-lime text-forest-dark">Subscribable</Badge>
               )}
@@ -73,7 +71,6 @@ export default function ProduceListingClient({ id }: ProduceListingClientProps) 
                 </p>
               </div>
               <Button variant="lime" onClick={() => setShowOrderForm(true)}>
-                <ShoppingCart className="w-4 h-4 mr-2" />
                 Order Now
               </Button>
             </div>
@@ -85,23 +82,14 @@ export default function ProduceListingClient({ id }: ProduceListingClientProps) 
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
             <SellerInfoMapCard seller={produce.seller} />
-            <BuyerActivityDashboard produceId={id} sellerId={produce.sellerId} />
+            <BuyerActivityDashboard produceId={id} />
           </div>
 
           <ProduceReviews produceId={id} sellerId={produce.seller.id} />
         </div>
       </div>
 
-      <Dialog open={showOrderForm} onOpenChange={(open) => !open && setShowOrderForm(false)}>
-        <DialogContent className="max-w-md p-0 border-none bg-transparent shadow-none">
-          <VisuallyHidden.Root>
-            <DialogTitle>Order Form for {produce.title}</DialogTitle>
-            <DialogDescription>Complete the form below to place your order.</DialogDescription>
-          </VisuallyHidden.Root>
-
-          <BuyerOrderForm produceId={id} onClose={() => setShowOrderForm(false)} />
-        </DialogContent>
-      </Dialog>
+      <OrderDialog produceId={showOrderForm ? id : null} onClose={() => setShowOrderForm(false)} />
     </div>
   );
 }

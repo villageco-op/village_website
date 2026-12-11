@@ -24,6 +24,7 @@ import { logger } from '@/lib/logger';
 interface ProfileTabProps {
   user: User;
   isSeller: boolean;
+  refetchUser: () => Promise<void>;
 }
 
 /**
@@ -31,9 +32,10 @@ interface ProfileTabProps {
  * @param props - Component props
  * @param props.user - The user object
  * @param props.isSeller - Is the user a seller
+ * @param props.refetchUser - Callback for refetching the auth user
  * @returns The component with input fields and a save button
  */
-export default function ProfileTab({ user, isSeller }: ProfileTabProps) {
+export default function ProfileTab({ user, isSeller, refetchUser }: ProfileTabProps) {
   const [name, setName] = useState('');
   const [addressInfo, setAddressInfo] = useState<AddressValue>({
     address: '',
@@ -133,6 +135,7 @@ export default function ProfileTab({ user, isSeller }: ProfileTabProps) {
         },
       });
 
+      await refetchUser();
       toast.success('Profile updated successfully!', { id: toastId });
     } catch (error) {
       logger.error('EditProfile: Failed to update profile', error);

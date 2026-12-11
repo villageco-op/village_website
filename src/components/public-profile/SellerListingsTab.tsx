@@ -16,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { PageErrorState } from '@/components/ui/state-displays';
+import { EmptyState, PageErrorState } from '@/components/ui/state-displays';
 import { usePagination } from '@/hooks/usePagination';
 import { GetProduceListSortBy } from '@/lib/api/generated/models';
 import { useGetProduceList } from '@/lib/api/generated/produce/produce';
@@ -105,21 +105,19 @@ export default function SellerListingsTab({ sellerId, onOrderItem }: SellerListi
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-        {listings.length > 0 ? (
-          listings.map((item) => (
+      {listings.length > 0 ? (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          {listings.map((item) => (
             <SellerListingCard
               item={item}
               key={item.id}
               onOrderClicked={() => onOrderItem(item.id)}
             />
-          ))
-        ) : (
-          <div className="col-span-1 md:col-span-2 flex h-32 flex-col items-center justify-center rounded-xl border border-dashed border-cream-dark bg-white text-ink-3">
-            <p>No listings found matching your search.</p>
-          </div>
-        )}
-      </div>
+          ))}
+        </div>
+      ) : (
+        <EmptyState title="No listings found matching your search." />
+      )}
 
       {listings.length > 0 && (
         <div className="mt-6">

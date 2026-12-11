@@ -2,7 +2,7 @@
 
 import { Loader2, Minus, Plus } from 'lucide-react';
 import Image from 'next/image';
-import router from 'next/router';
+import { useRouter } from 'next/navigation';
 import { useState, useRef, useEffect } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -17,6 +17,7 @@ interface CartLineItemProps {
   item: CartItem;
   onRemove: (id: string) => void;
   onUpdate: (id: string, updates: UpdateCartPayload) => void;
+  onClose: () => void;
   isPending: boolean;
   isUpdating: boolean;
 }
@@ -27,6 +28,7 @@ interface CartLineItemProps {
  * @param props.item - The cart item
  * @param props.onRemove - When remove is triggered
  * @param props.onUpdate - When a field is updated
+ * @param props.onClose - Callback to close the cart
  * @param props.isPending - Is the cart item submitting
  * @param props.isUpdating - Is the cart item updating
  * @returns A cart line item with controls and an image
@@ -35,10 +37,13 @@ export function CartLineItem({
   item,
   onRemove,
   onUpdate,
+  onClose,
   isPending,
   isUpdating,
 }: CartLineItemProps) {
+  const QUANTITY_STEP = 0.5;
   const [localQtyOz, setLocalQtyOz] = useState(Number(item.quantityOz));
+  const router = useRouter();
 
   const [prevQtyOz, setPrevQtyOz] = useState(Number(item.quantityOz));
   if (Number(item.quantityOz) !== prevQtyOz) {
@@ -61,8 +66,8 @@ export function CartLineItem({
     return () => clearTimeout(timer);
   }, [localQtyOz, item.quantityOz, item.reservationId]);
 
-  const handleIncrement = () => setLocalQtyOz((prev) => prev + 0.5);
-  const handleDecrement = () => setLocalQtyOz((prev) => Math.max(0.5, prev - 0.5));
+  const handleIncrement = () => setLocalQtyOz((prev) => prev + QUANTITY_STEP);
+  const handleDecrement = () => setLocalQtyOz((prev) => Math.max(0.5, prev - QUANTITY_STEP));
 
   const priceNum = Number(item.pricePerOz);
   const lineTotal = Number(item.pricePerOz) * localQtyOz;
@@ -71,12 +76,10 @@ export function CartLineItem({
     item.isSubscribable &&
     item.subscriptionFrequencyDays !== null &&
     item.subscriptionFrequencyDays > 0;
+  const maxQuantity = Number(item.maxOrderQuantityOz);
 
   return (
-    <div
-      className="cursor-pointer flex flex-col border-b border-cream-dark last:border-none hover:bg-off-white"
-      onClick={() => void router.push(`/listings/${item.productId}`)}
-    >
+    <div className="flex flex-col border-b border-cream-dark last:border-none">
       <div className="flex flex-col items-start gap-3 p-3.5 sm:flex-row sm:items-center sm:px-4.5">
         <div className="flex min-w-0 flex-1 items-center gap-3 w-full sm:w-auto">
           <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded bg-cream text-xl">
@@ -106,10 +109,17 @@ export function CartLineItem({
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 font-heading text-[0.85rem] font-bold text-ink">
+            <Button
+              variant="link"
+              onClick={() => {
+                void router.push(`/listings/${item.productId}`);
+                onClose();
+              }}
+              className="flex items-center pl-0 pb-0 gap-0 font-heading text-[0.85rem] font-bold text-ink"
+            >
               {item.title}
-            </div>
-            <div className="mt-0.5 flex gap-2 font-sans text-[0.72rem] text-ink-3">
+            </Button>
+            <div className="flex font-sans text-[0.72rem] text-ink-3">
               <span>${priceNum.toFixed(2)}/oz</span>
               {item.isSubscription && item.subscriptionCostReductionPercent && (
                 <span className="font-bold text-deep-forest">
@@ -128,7 +138,7 @@ export function CartLineItem({
               className="rounded-full border-cream-dark bg-white text-ink-2 hover:border-deep-forest hover:bg-cream disabled:opacity-50"
               onClick={handleDecrement}
               title="Decrease quantity"
-              disabled={localQtyOz <= 0.5}
+              disabled={localQtyOz <= QUANTITY_STEP}
             >
               <Minus className="size-3" />
             </Button>
@@ -141,6 +151,7 @@ export function CartLineItem({
               className="rounded-full border-cream-dark bg-white text-ink-2 hover:border-deep-forest hover:bg-cream"
               onClick={handleIncrement}
               title="Increase quantity"
+              disabled={localQtyOz >= maxQuantity - QUANTITY_STEP}
             >
               <Plus className="size-3" />
             </Button>
@@ -161,7 +172,7 @@ export function CartLineItem({
               size="xs"
               onClick={() => onRemove(item.reservationId)}
               disabled={isPending || isUpdating}
-              className="h-auto p-0 font-heading text-[0.65rem] text-ink-3 hover:text-brick hover:no-underline"
+              className="h-auto p-0 font-heading text-[0.65rem] text-ink-3 hover:text-destructive hover:no-underline"
             >
               Remove
             </Button>

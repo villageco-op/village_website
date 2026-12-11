@@ -244,3 +244,38 @@ export function formatWeekRange(date: Date = new Date(), timeZone?: string): str
   const endMonth = weekEnd.toLocaleString('default', { month: 'short', timeZone });
   return `${startMonth} ${startDate}–${endMonth} ${endDate}`;
 }
+
+/**
+ * Create a unique key representing a month and day.
+ * @param date - The date
+ * @returns The key
+ */
+export function getMonthDayKey(date: Date): number {
+  return (date.getUTCMonth() + 1) * 100 + date.getUTCDate();
+}
+
+/**
+ * NOTE: IGNORES YEAR! Determines if the date is within the start and end dates.
+ * @param start - The start date
+ * @param end - The end date
+ * @param date - The date being compared
+ * @returns True if date is within start and end
+ */
+export function isWithinDateRange(start: Date, end: Date, date: Date): boolean {
+  const startKey = getMonthDayKey(start);
+  const endKey = getMonthDayKey(end);
+  const dateKey = getMonthDayKey(date);
+
+  // Same month & day = year-round
+  if (startKey === endKey) {
+    return true;
+  }
+
+  // Standard window within a single calendar year (e.g., May 1 -> Sep 30)
+  if (startKey < endKey) {
+    return dateKey >= startKey && dateKey <= endKey;
+  }
+
+  // Wrap-around window across New Year's (e.g., Nov 15 -> Feb 15)
+  return dateKey >= startKey || dateKey <= endKey;
+}
