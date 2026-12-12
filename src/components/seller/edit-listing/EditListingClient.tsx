@@ -19,13 +19,13 @@ import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
 import { PageHeader } from '@/components/ui/page-header';
 import { NotFoundState } from '@/components/ui/state-displays';
 import { StatusPill } from '@/components/ui/status-pill';
-import type { UpdateProducePayload, ProduceDetails } from '@/lib/api/generated/models';
+import type { UpdateProducePayload } from '@/lib/api/generated/models';
 import {
-  useGetProduce,
   useUpdateProduce,
   useDeleteProduce,
   getGetProduceListQueryKey,
   getGetProduceQueryKey,
+  useGetSellerProduceListing,
 } from '@/lib/api/generated/produce/produce';
 import { UTCDateToLocal } from '@/lib/date-utils';
 import { logger } from '@/lib/logger';
@@ -44,7 +44,7 @@ export default function EditListingClient({ id }: EditListingClientProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  const produceQuery = useGetProduce(id, { query: { enabled: !!id } });
+  const produceQuery = useGetSellerProduceListing(id, { query: { enabled: !!id } });
   const updateProduceMutation = useUpdateProduce();
   const deleteProduceMutation = useDeleteProduce();
 
@@ -57,7 +57,7 @@ export default function EditListingClient({ id }: EditListingClientProps) {
   useEffect(() => {
     if (produceQuery.isSuccess && produceQuery.data?.data) {
       if (produceQuery.data.status === 200) {
-        const produce: ProduceDetails = produceQuery.data.data;
+        const produce = produceQuery.data.data;
 
         setFormData({
           title: produce.title,
