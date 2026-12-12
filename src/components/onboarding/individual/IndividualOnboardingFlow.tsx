@@ -10,6 +10,7 @@ import RoleStep from './RoleStep';
 import SellerInfoStep from './SellerInfoStep';
 import StripeOnboardingStep from './StripeOnboardingStep';
 
+import { useAuth } from '@/hooks/useAuth';
 import { type BasicInfoData, useSubmitBasicProfile } from '@/hooks/useOnboardingActions';
 import { useGenerateStripeOnboardingLink } from '@/lib/api/generated/stripe/stripe';
 import { useUpdateCurrentUser } from '@/lib/api/generated/users/users';
@@ -60,6 +61,7 @@ export default function IndividualOnboardingFlow({
   const [selectedRole, setSelectedRole] = useState<Role>(isUpgradingToSeller ? 'seller' : null);
   const [isStripeLoading, setIsStripeLoading] = useState(false);
 
+  const { refetch } = useAuth();
   const updateProfile = useUpdateCurrentUser();
   const generateStripe = useGenerateStripeOnboardingLink();
   const { submitBasicProfile, isPending } = useSubmitBasicProfile();
@@ -117,12 +119,13 @@ export default function IndividualOnboardingFlow({
     } catch (error) {
       toast.error('Failed to request notification permission.');
     } finally {
-      finalizeOnboarding();
+      void finalizeOnboarding();
     }
   };
 
-  const finalizeOnboarding = () => {
+  const finalizeOnboarding = async () => {
     if (selectedRole === 'buyer') {
+      await refetch();
       router.push('/shop');
     } else {
       setStep('stripe-onboarding');
@@ -204,7 +207,7 @@ export default function IndividualOnboardingFlow({
               onEnable={() => {
                 void handleEnableNotifications();
               }}
-              onSkip={finalizeOnboarding}
+              onSkip={() => void finalizeOnboarding()}
             />
           )}
 
