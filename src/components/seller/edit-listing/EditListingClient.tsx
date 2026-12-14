@@ -1,7 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { Loader2, Save } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
@@ -19,13 +19,15 @@ import { LoadingSkeleton } from '@/components/ui/loading-skeleton';
 import { PageHeader } from '@/components/ui/page-header';
 import { NotFoundState } from '@/components/ui/state-displays';
 import { StatusPill } from '@/components/ui/status-pill';
-import type { UpdateProducePayload, ProduceDetails } from '@/lib/api/generated/models';
+import type { UpdateProducePayload } from '@/lib/api/generated/models';
 import {
-  useGetProduce,
   useUpdateProduce,
   useDeleteProduce,
   getGetProduceListQueryKey,
   getGetProduceQueryKey,
+  useGetSellerProduceListing,
+  getGetSellerListingsQueryKey,
+  getGetSellerProduceListingQueryKey,
 } from '@/lib/api/generated/produce/produce';
 import { UTCDateToLocal } from '@/lib/date-utils';
 import { logger } from '@/lib/logger';
@@ -44,7 +46,7 @@ export default function EditListingClient({ id }: EditListingClientProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  const produceQuery = useGetProduce(id, { query: { enabled: !!id } });
+  const produceQuery = useGetSellerProduceListing(id, { query: { enabled: !!id } });
   const updateProduceMutation = useUpdateProduce();
   const deleteProduceMutation = useDeleteProduce();
 
@@ -57,7 +59,7 @@ export default function EditListingClient({ id }: EditListingClientProps) {
   useEffect(() => {
     if (produceQuery.isSuccess && produceQuery.data?.data) {
       if (produceQuery.data.status === 200) {
-        const produce: ProduceDetails = produceQuery.data.data;
+        const produce = produceQuery.data.data;
 
         setFormData({
           title: produce.title,
@@ -126,7 +128,12 @@ export default function EditListingClient({ id }: EditListingClientProps) {
       await deleteProduceMutation.mutateAsync({ id });
       toast.success('Listing deleted successfully', { id: toastId });
       setIsDeleteDialogOpen(false);
-      await queryClient.invalidateQueries({ queryKey: getGetProduceListQueryKey() });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: getGetProduceListQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getGetSellerListingsQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getGetProduceQueryKey(id) }),
+        queryClient.invalidateQueries({ queryKey: getGetSellerProduceListingQueryKey(id) }),
+      ]);
       router.push('/sell/listings');
     } catch (error) {
       toast.error('Failed to delete listing', { id: toastId });
@@ -176,7 +183,9 @@ export default function EditListingClient({ id }: EditListingClientProps) {
         toast.success('Listing updated successfully!', { id: toastId });
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: getGetProduceListQueryKey() }),
+          queryClient.invalidateQueries({ queryKey: getGetSellerListingsQueryKey() }),
           queryClient.invalidateQueries({ queryKey: getGetProduceQueryKey(id) }),
+          queryClient.invalidateQueries({ queryKey: getGetSellerProduceListingQueryKey(id) }),
         ]);
         router.push('/sell/listings');
       } else {
@@ -246,11 +255,7 @@ export default function EditListingClient({ id }: EditListingClientProps) {
               disabled={isSubmitting || isUploading || isPendingMutations}
               className="bg-lime text-forest-dark hover:bg-lime-light font-bold min-w-36"
             >
-              {isSubmitting ? (
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              ) : (
-                <Save className="w-4 h-4 mr-2" />
-              )}
+              {isSubmitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               Save Changes
             </Button>
           </div>

@@ -7,6 +7,8 @@ import { Toaster } from '../../ui/sonner';
 
 import IndividualOnboardingFlow from './IndividualOnboardingFlow';
 
+import { AuthProvider } from '@/hooks/useAuth';
+
 const mockedQueryClient = new QueryClient({
   defaultOptions: {
     queries: { retry: false },
@@ -58,8 +60,10 @@ const meta: Meta<typeof IndividualOnboardingFlow> = {
   decorators: [
     (Story) => (
       <QueryClientProvider client={mockedQueryClient}>
-        <Story />
-        <Toaster></Toaster>
+        <AuthProvider>
+          <Story />
+          <Toaster />
+        </AuthProvider>
       </QueryClientProvider>
     ),
   ],

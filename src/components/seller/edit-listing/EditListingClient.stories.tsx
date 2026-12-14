@@ -53,7 +53,7 @@ export const Default: Story = {
   parameters: {
     msw: {
       handlers: [
-        http.get(`*/api/produce/${MOCK_ID}`, () => {
+        http.get(`*/api/produce/me/${MOCK_ID}`, () => {
           return HttpResponse.json(BASE_MOCK_PRODUCE);
         }),
       ],
@@ -68,7 +68,7 @@ export const UpdateSuccess: Story = {
   parameters: {
     msw: {
       handlers: [
-        http.get(`*/api/produce/${MOCK_ID}`, () => {
+        http.get(`*/api/produce/me/${MOCK_ID}`, () => {
           return HttpResponse.json(BASE_MOCK_PRODUCE);
         }),
         http.put(`*/api/produce/${MOCK_ID}`, async () => {
@@ -104,7 +104,7 @@ export const NotFound: Story = {
   parameters: {
     msw: {
       handlers: [
-        http.get(`*/api/produce/${MOCK_ID}`, () => {
+        http.get(`*/api/produce/me/${MOCK_ID}`, () => {
           return new HttpResponse(null, { status: 404 });
         }),
       ],
@@ -119,7 +119,7 @@ export const ToggleStatus: Story = {
   parameters: {
     msw: {
       handlers: [
-        http.get(`*/api/produce/${MOCK_ID}`, () => {
+        http.get(`*/api/produce/me/${MOCK_ID}`, () => {
           return HttpResponse.json(BASE_MOCK_PRODUCE);
         }),
         http.put(`*/api/produce/${MOCK_ID}`, () => {

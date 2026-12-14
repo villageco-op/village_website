@@ -32,6 +32,7 @@ import type {
   GetProduceMapParams,
   GetProduceOrdersParams,
   GetSellerListingsParams,
+  Produce,
   ProduceDetails,
   ProduceListResponse,
   ProduceOrderListResponse,
@@ -556,7 +557,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getDeleteProduceMutationOptions(options), queryClient);
     }
     /**
- * Get details of a specific produce listing. Used by buyers to view items and sellers to populate edit forms.
+ * Get details of a specific produce listing. Used by buyers to view listings.
  */
 export type getProduceResponse200 = {
   data: ProduceDetails
@@ -915,6 +916,125 @@ export function useGetSellerListings<TData = Awaited<ReturnType<typeof getSeller
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetSellerListingsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+/**
+ * Fetch a specific produce listing owned by the authenticated seller with raw inventory unaffected by cart reservations.
+ */
+export type getSellerProduceListingResponse200 = {
+  data: Produce
+  status: 200
+}
+
+export type getSellerProduceListingResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type getSellerProduceListingResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getSellerProduceListingResponseSuccess = (getSellerProduceListingResponse200) & {
+  headers: Headers;
+};
+export type getSellerProduceListingResponseError = (getSellerProduceListingResponse401 | getSellerProduceListingResponse404) & {
+  headers: Headers;
+};
+
+export type getSellerProduceListingResponse = (getSellerProduceListingResponseSuccess | getSellerProduceListingResponseError)
+
+export const getGetSellerProduceListingUrl = (id: EntityId,) => {
+
+
+  
+
+  return `/api/produce/me/${id}`
+}
+
+export const getSellerProduceListing = async (id: EntityId, options?: RequestInit): Promise<getSellerProduceListingResponse> => {
+  
+  return apiClient<getSellerProduceListingResponse>(getGetSellerProduceListingUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+  
+
+
+
+
+export const getGetSellerProduceListingQueryKey = (id: EntityId,) => {
+    return [
+    `/api/produce/me/${id}`
+    ] as const;
+    }
+
+    
+export const getGetSellerProduceListingQueryOptions = <TData = Awaited<ReturnType<typeof getSellerProduceListing>>, TError = ErrorResponse>(id: EntityId, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSellerProduceListing>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSellerProduceListingQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSellerProduceListing>>> = ({ signal }) => getSellerProduceListing(id, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSellerProduceListing>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSellerProduceListingQueryResult = NonNullable<Awaited<ReturnType<typeof getSellerProduceListing>>>
+export type GetSellerProduceListingQueryError = ErrorResponse
+
+
+export function useGetSellerProduceListing<TData = Awaited<ReturnType<typeof getSellerProduceListing>>, TError = ErrorResponse>(
+ id: EntityId, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSellerProduceListing>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSellerProduceListing>>,
+          TError,
+          Awaited<ReturnType<typeof getSellerProduceListing>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSellerProduceListing<TData = Awaited<ReturnType<typeof getSellerProduceListing>>, TError = ErrorResponse>(
+ id: EntityId, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSellerProduceListing>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSellerProduceListing>>,
+          TError,
+          Awaited<ReturnType<typeof getSellerProduceListing>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSellerProduceListing<TData = Awaited<ReturnType<typeof getSellerProduceListing>>, TError = ErrorResponse>(
+ id: EntityId, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSellerProduceListing>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetSellerProduceListing<TData = Awaited<ReturnType<typeof getSellerProduceListing>>, TError = ErrorResponse>(
+ id: EntityId, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSellerProduceListing>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSellerProduceListingQueryOptions(id,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
