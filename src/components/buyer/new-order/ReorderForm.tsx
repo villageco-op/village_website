@@ -19,6 +19,7 @@ import {
   getGetProduceMapQueryKey,
   getGetProduceQueryKey,
 } from '@/lib/api/generated/produce/produce';
+import { ApiError } from '@/lib/api/types/ApiError';
 import { getProduceAvailability } from '@/lib/produce-utils';
 
 interface ReorderFormProps {
@@ -140,8 +141,12 @@ export function ReorderForm({ items, onClose }: ReorderFormProps) {
         ),
       ]);
       if (onClose) onClose();
-    } catch {
-      toast.error('Failed to add items to cart.');
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 400) {
+        toast.error(err.data.error);
+      } else {
+        toast.error('Failed to add item to cart.');
+      }
     }
   };
 

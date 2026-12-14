@@ -26,6 +26,7 @@ import {
   getGetProduceMapQueryKey,
   getGetProduceQueryKey,
 } from '@/lib/api/generated/produce/produce';
+import { ApiError } from '@/lib/api/types/ApiError';
 import { calculateGroupTotal } from '@/lib/cart-utils';
 import { logger } from '@/lib/logger';
 import { cn } from '@/lib/utils';
@@ -94,7 +95,11 @@ export function CartDrawer() {
       void queryClient.invalidateQueries({ queryKey: getGetProduceMapQueryKey() });
       void queryClient.invalidateQueries({ queryKey: getGetProduceQueryKey(produceId) });
     } catch (err) {
-      toast.error('Failed to update cart item');
+      if (err instanceof ApiError && err.status === 400) {
+        toast.error(err.data.error);
+      } else {
+        toast.error('Failed to add item to cart.');
+      }
     }
   };
 
@@ -126,8 +131,12 @@ export function CartDrawer() {
         throw new Error('No checkout URL returned');
       }
     } catch (err) {
-      logger.error('Error while initiating checkout:', err);
-      toast.error('Failed to initiate checkout. Please try again.');
+      if (err instanceof ApiError && err.status === 400) {
+        toast.error(err.data.error);
+      } else {
+        logger.error('Error while initiating checkout:', err);
+        toast.error('Failed to initiate checkout. Please try again.');
+      }
     }
   };
 
