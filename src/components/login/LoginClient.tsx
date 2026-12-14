@@ -142,7 +142,7 @@ export default function LoginClient() {
       <Card className="max-w-md w-full p-8">
         <CardContent>
           {isEmailSent ? (
-            <div className="flex flex-col items-center text-center py-4 animate-in fade-in zoom-in-95 duration-300">
+            <div className="flex flex-col items-center text-center py-4">
               <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-lime/20 text-forest-dark">
                 <Mail className="h-8 w-8" />
               </div>

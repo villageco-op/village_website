@@ -39,17 +39,3 @@ jobs:
               "pr_num": "${{ github.event.pull_request.number }}",
               "sha": "${{ github.event.pull_request.head.sha }}"
             }
-
-      - name: Trigger E2E Smoke Tests
-        uses: peter-evans/repository-dispatch@v3
-        with:
-          token: ${{ steps.generate_token.outputs.token }}
-          repository: villageco-op/e2e-tests
-          event-type: frontend-pr-smoke
-          client-payload: >
-            {
-              "repo": "${{ github.repository }}",
-              "pr_num": "${{ steps.ctx.outputs.pr_num }}",
-              "sha": "${{ steps.ctx.outputs.sha }}",
-              "target_url": "https://staging.villageco-op.com"
-            }

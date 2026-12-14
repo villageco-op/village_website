@@ -23,7 +23,6 @@ export function SubscriptionSummaryCard({ subscription, fromUser }: Subscription
   const router = useRouter();
   const pricePerOz = Number(subscription.product?.pricePerOz || 0);
   const quantity = Number(subscription.quantityOz || 0);
-  const totalCost = (pricePerOz * quantity).toFixed(2);
 
   const nextDelivery = formatAppDate(
     subscription.nextDeliveryDate,
@@ -91,13 +90,6 @@ export function SubscriptionSummaryCard({ subscription, fromUser }: Subscription
               Price per oz
             </span>
             <p className="font-medium text-ink">${pricePerOz.toFixed(2)}</p>
-          </div>
-
-          <div className="flex flex-col gap-1.5 sm:w-[calc(50%-12px)] sm:items-end">
-            <span className="text-xs font-bold uppercase tracking-wider text-ink-3">
-              Total Cost
-            </span>
-            <p className="font-heading text-2xl font-bold text-deep-forest">${totalCost}</p>
           </div>
         </div>
       </CardContent>
